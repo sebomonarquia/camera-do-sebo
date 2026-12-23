@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Instalar a Câmera do Sebo</title>
+<style>
+:root{color-scheme:light dark;--bg:#f7f5f2;--card:#fff;--text:#231f1c;--muted:#6b625b;--line:#ddd6ce;--accent:#9b1c1c;--err:#a31515;--ok:#1d6b3a}
+@media (prefers-color-scheme:dark){:root{--bg:#1a1716;--card:#25211f;--text:#f0ebe6;--muted:#aba198;--line:#3d3632;--accent:#c43c3c;--err:#ff9a90;--ok:#86d6a2}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:17px/1.55 system-ui,sans-serif}main{max-width:560px;margin:0 auto;padding:26px 18px 60px}
+h1{font-size:26px;line-height:1.2;margin:0 0 8px}h2{font-size:20px;margin:36px 0 6px}ol{padding-left:24px}li{margin:10px 0}p{margin:8px 0}
+.b{display:block;width:100%;text-align:center;font:600 18px/1.3 inherit;font-size:18px;font-weight:600;background:var(--accent);color:#fff;border:0;border-radius:10px;padding:16px;text-decoration:none;margin:18px 0}
+details{border-top:1px solid var(--line);padding:14px 0}summary{font-weight:600;cursor:pointer;min-height:32px}
+input[inputmode]{width:100%;font-size:26px;letter-spacing:.15em;text-align:center;padding:12px;border:2px solid var(--line);border-radius:10px;background:var(--card);color:var(--text)}
+input[type=file]{width:100%;margin:12px 0;font-size:16px}.m{color:var(--muted)}#msg{min-height:26px}
+</style>
+</head>
+<body><main>
+<h1>Câmera do Sebo</h1><p>Um toque por livro. As fotos vão sozinhas para o PC.</p>
+<a class="b" href="/app/camera-do-sebo.apk">Baixar o app (Android)</a>
+<ol><li>Abra o arquivo baixado.</li><li>Se o celular disser que não pode instalar deste navegador, toque em <b>Configurações</b>, ligue <b>Permitir desta fonte</b> e volte.</li>
+<li>Toque em <b>Instalar</b>. Se o Play Protect avisar que não conhece o app, toque em <b>Mais detalhes</b> e <b>Instalar assim mesmo</b>.</li>
+<li>Abra o app, permita a câmera e toque em <b>Toque para ligar ao PC</b>.</li></ol>
+<details><summary>O celular não deixou instalar</summary><p>Alguns celulares, como os da Samsung, bloqueiam apps de fora da loja pelo <b>Bloqueador automático</b>, em Configurações, Segurança e privacidade. Desligue, instale e ligue de novo.</p>
+<p>Se mesmo assim não der, use o envio pelo navegador, logo abaixo.</p></details>
+<details><summary>Enviar fotos sem o app</summary><p>Tire as fotos na câmera normal, na ordem dos livros. Depois escolha todas aqui.</p>
+<div id="par"><label for="c">Código do painel do PC</label><input id="c" inputmode="numeric" maxlength="7" autocomplete="off"></div>
+<input type="file" id="f" accept="image/*" multiple aria-label="Escolher fotos"><button class="b" id="e">Enviar</button><p id="msg" role="status"></p></details>
+<script>
+const $=i=>document.getElementById(i);let chave='';try{chave=localStorage.chave||''}catch(e){}
+$('par').hidden=!!chave;const dizer=(t,c)=>{$('msg').textContent=t;$('msg').style.color=c?'var(--'+c+')':'';};
+// SHA-256 próprio: o navegador só oferece o dele em https
+function sha(b){const K=[],H=[];let n=2;const fr=x=>((x-Math.floor(x))*4294967296)|0;for(;K.length<64;n++){let p=1;for(let i=2;i*i<=n;i++)if(n%i==0){p=0;break}if(p){if(H.length<8)H.push(fr(Math.sqrt(n)));K.push(fr(Math.cbrt(n)));}}
+const L=b.length,T=((L+72)>>6)<<6,t=new Uint8Array(T-(L&~63)),base=L&~63;t.set(b.subarray(base));t[L-base]=128;new DataView(t.buffer).setUint32(t.length-4,L*8);new DataView(t.buffer).setUint32(t.length-8,Math.floor(L/536870912));
+const W=new Int32Array(64),bl=(v,o)=>{for(let i=0;i<16;i++)W[i]=v[o+i*4]<<24|v[o+i*4+1]<<16|v[o+i*4+2]<<8|v[o+i*4+3];const r=(x,k)=>x>>>k|x<<(32-k);
+for(let i=16;i<64;i++){const a=W[i-15],c=W[i-2];W[i]=W[i-16]+(r(a,7)^r(a,18)^a>>>3)+W[i-7]+(r(c,17)^r(c,19)^c>>>10)|0;}
+let [a,c,d,e,f,g,h,k]=H;for(let i=0;i<64;i++){const x=k+(r(f,6)^r(f,11)^r(f,25))+(f&g^~f&h)+K[i]+W[i]|0,y=(r(a,2)^r(a,13)^r(a,22))+(a&c^a&d^c&d)|0;k=h;h=g;g=f;f=e+x|0;e=d;d=c;c=a;a=x+y|0;}
+[a,c,d,e,f,g,h,k].forEach((v,i)=>H[i]=H[i]+v|0);};for(let o=0;o<base;o+=64)bl(b,o);for(let o=0;o<t.length;o+=64)bl(t,o);return H.map(x=>(x>>>0).toString(16).padStart(8,'0')).join('');}
+$('e').onclick=async()=>{const fs=[...$('f').files].sort((a,b)=>a.lastModified-b.lastModified||a.name.localeCompare(b.name,undefined,{numeric:true}));
+  if(!fs.length)return dizer('Escolha as fotos primeiro.','err');$('e').disabled=true;
+  try{if(!chave){const r=await fetch('/celular/parear?codigo='+$('c').value.replace(/\D/g,''),{method:'POST'});if(!r.ok)throw Error('Código errado. Confira no painel do PC.');chave=(await r.json()).chave;try{localStorage.chave=chave}catch(e){}$('par').hidden=true;}
+  {const h=new Date(),r=await fetch('/celular/oi?dia='+h.toISOString().slice(0,10),{headers:{'X-Chave':chave}});if(r.status===401){chave='';try{localStorage.removeItem('chave')}catch(e){}$('par').hidden=false;throw Error('Digite o código do painel e envie de novo.');}}
+  let i=0;for(const f of fs){dizer('Enviando '+(++i)+' de '+fs.length);const b=new Uint8Array(await f.arrayBuffer()),d=new Date(f.lastModified),p=n=>String(n).padStart(2,'0'),dia=d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate());
+    const r=await fetch('/celular/foto?num=1&num0=sim&versao=1&serie=navegador&dia='+dia+'&hora='+dia+'T'+p(d.getHours())+':'+p(d.getMinutes())+':'+p(d.getSeconds())+'&sha='+sha(b),{method:'POST',headers:{'X-Chave':chave},body:b});
+    if(r.status===401){chave='';try{localStorage.removeItem('chave')}catch(e){}$('par').hidden=false;throw Error('Digite o código do painel e envie de novo.');}if(!r.ok)throw Error('A foto '+i+' não foi. As anteriores já estão no PC.');}
+  dizer(fs.length+(fs.length>1?' fotos enviadas.':' foto enviada.'),'ok');$('f').value='';}
+  catch(e){dizer(e instanceof TypeError?'O PC não respondeu. Confira se o programa está aberto.':e.message,'err');}$('e').disabled=false;};
+</script></main></body></html>

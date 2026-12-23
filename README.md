@@ -1,1 +1,13 @@
-# camera-do-sebo
+# Câmera do Sebo
+
+Fotos de livros do celular direto para o PC, já recortadas em 1500x1500 com fundo branco, numeradas por dia e sem apagar marcas de uso.
+
+- `publicado/`: versão em uso. O programa do PC confere esta pasta e se atualiza sozinho. Só aceita versão assinada.
+- `android/`: app de câmera (Java, sem dependências). `montar.sh` gera o APK.
+- `instalador/`: instalador do Windows e o iniciador, que troca a versão e desfaz se ela não abrir.
+- `publicar/`: monta e assina uma versão nova.
+- `teste/`: testes automáticos.
+
+As chaves que assinam as versões não ficam aqui.
+
+O recorte usa MobileSAM (licença Apache 2.0, em `publicado/programa/modelos`) e U²-Net (Apache 2.0).

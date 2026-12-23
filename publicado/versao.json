@@ -1,0 +1,71 @@
+{
+ "n": 3,
+ "versao": "1.2",
+ "texto": "Ordem das fotos do dia, limpeza em 60 dias e atualização pela internet",
+ "arquivos": {
+  "acervo.py": {
+   "sha": "dcccb7df2ae8017a12fa7b536098a4224fbb9cb341e484f4e7973c7eecc9539e",
+   "tam": 11794
+  },
+  "apk.json": {
+   "sha": "89d8b853117da46baa27e54cbafd62b11578b9ac4c4274568120dd023574a47d",
+   "tam": 26
+  },
+  "atualizar.py": {
+   "sha": "4c5a95ca81b095a692aa2c8a4d7540b2c501045d7cbcc6d0bdb192db68d4ab11",
+   "tam": 6507
+  },
+  "camera-do-sebo.apk": {
+   "sha": "be27fd5a57418d6490000c6ca4e3327273c66dd04e763e7459da516eca74ec34",
+   "tam": 57818
+  },
+  "icone.ico": {
+   "sha": "b4b38fc976ac6de56a5f5613e90dc32217c4c1f02cfafd8a0806e1ab26735036",
+   "tam": 15018
+  },
+  "instalar.py": {
+   "sha": "6cf2c8d8f5163c5bb78c335dfc9805639dc3b1e36fc2e0c9b7a2982cdce22a86",
+   "tam": 3300
+  },
+  "modelos/LICENCA-MobileSAM.txt": {
+   "sha": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+   "tam": 11357
+  },
+  "modelos/sam_dec.onnx": {
+   "sha": "8c2e92d9f20d0c47415c56e40f91623ce2e8c838d0dfe3ecd429716ec2a56e58",
+   "tam": 16754817
+  },
+  "modelos/sam_enc.onnx": {
+   "sha": "2fee96a1a3ec33d76b675857f57546edd0b5d8505bb59d4863c0fd3ad135773c",
+   "tam": 27969695
+  },
+  "modelos/u2netp.onnx": {
+   "sha": "309c8469258dda742793dce0ebea8e6dd393174f89934733ecc8b14c76f4ddd8",
+   "tam": 4574861
+  },
+  "paginas/celular.html": {
+   "sha": "63a140f801996398653bc9a18e9a36b7e1eb1a22bc3c4409bbefb4a0da312402",
+   "tam": 5914
+  },
+  "paginas/icone.png": {
+   "sha": "9ccd926cf54fc174f2b41d2d1b78644fe204268de759a08bdea3bbb7311043d4",
+   "tam": 8580
+  },
+  "paginas/painel.html": {
+   "sha": "116043028abe3e55062271281e332978d9736c558fc13a88f86709ab7115ae26",
+   "tam": 13979
+  },
+  "programa.py": {
+   "sha": "a3b5ea6d9e31fad4808833c326d06a211753836593d428b63fea7e4a99b3dcd0",
+   "tam": 23144
+  },
+  "tratamento.py": {
+   "sha": "ca4b30fd8f71626739ef23442a65f008731638d75a7bc816fce40ddbeb8f0502",
+   "tam": 23658
+  },
+  "versao.json": {
+   "sha": "969b1d6543e2864ad5cf6ace2c980f3aa189e3ca2586ab443e06dd5e4f257125",
+   "tam": 25
+  }
+ }
+}

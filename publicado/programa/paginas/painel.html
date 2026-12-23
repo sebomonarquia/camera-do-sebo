@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Câmera do Sebo</title><link rel="icon" href="/icone.png">
+<style>
+:root{color-scheme:light dark;--bg:#f7f5f2;--card:#fff;--text:#231f1c;--muted:#6b625b;--line:#ddd6ce;--accent:#9b1c1c;--on:#fff;--ok:#1d6b3a;--warn:#fff0c9;--wt:#5c4300}
+@media (prefers-color-scheme:dark){:root{--bg:#1a1716;--card:#25211f;--text:#f0ebe6;--muted:#aba198;--line:#3d3632;--accent:#c43c3c;--ok:#86d6a2;--warn:#40330f;--wt:#ffe3a1}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 "Segoe UI",system-ui,sans-serif}
+main{max-width:1240px;margin:0 auto;padding:24px 24px 60px}
+header{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;margin-bottom:18px}
+h1{font-size:24px;margin:0;line-height:1.2}header .dir{margin-left:auto;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+button,select{font:inherit;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 14px;cursor:pointer;min-height:42px}
+button.p{background:var(--accent);border-color:var(--accent);color:var(--on);font-weight:600}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+#estado{color:var(--muted)}#estado b{color:var(--text)}
+.faixa{background:var(--warn);color:var(--wt);border-radius:8px;padding:12px 16px;margin:0 0 16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.faixa button{margin-left:auto}
+#ligar{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:22px;margin-bottom:20px;display:grid;grid-template-columns:200px 1fr;gap:8px 28px}
+#ligar img{width:200px;height:200px;background:#fff;border-radius:8px}#ligar h2{margin:0 0 6px;font-size:20px}#ligar ol{margin:0;padding-left:22px}#ligar li{margin:6px 0}
+.cod{font:700 34px/1.2 Consolas,ui-monospace,monospace;letter-spacing:.12em}
+.end{font-family:Consolas,ui-monospace,monospace;overflow-wrap:anywhere}
+#grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:14px;padding:0;margin:0;list-style:none}
+#grade button{display:block;width:100%;padding:0;overflow:hidden;text-align:left;border-radius:10px;position:relative}
+#grade img,#grade .vaga{display:block;width:100%;aspect-ratio:1;object-fit:contain;background:#fff;color:#6b625b}
+.vaga{display:grid!important;place-items:center;font-size:15px}
+.leg{display:flex;justify-content:space-between;gap:8px;padding:8px 12px;align-items:baseline}.leg b{font-size:20px}.leg span{color:var(--muted);font-size:14px}
+.conf{border:3px solid #e0a100!important}.conf .av{background:var(--warn);color:var(--wt);display:block;padding:6px 12px;font-size:14px;line-height:1.35}
+#grade{align-items:start}.bur{display:grid;place-content:center;justify-items:center;aspect-ratio:1;border:2px dashed var(--line);border-radius:10px;color:var(--muted)}.bur b{font-size:20px;color:var(--text)}
+footer{margin-top:40px;color:var(--muted);display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+#vazio{color:var(--muted);padding:40px 0;text-align:center}
+dialog{width:min(1240px,96vw);max-height:96vh;border:0;border-radius:14px;background:var(--bg);color:var(--text);padding:18px 22px}
+dialog::backdrop{background:rgba(0,0,0,.65)}
+.cab{display:flex;gap:12px;align-items:center;margin-bottom:12px;flex-wrap:wrap}.cab h2{margin:0;font-size:22px}.cab .dir{margin-left:auto;display:flex;gap:8px}
+.par{display:grid;grid-template-columns:1fr 1fr;gap:16px}.par figure{margin:0;min-width:0}.par figcaption{color:var(--muted);margin-bottom:6px}
+.lupa{height:min(60vh,560px);background:#fff;border-radius:8px;overflow:hidden;cursor:zoom-in}.lupa img{width:100%;height:100%;object-fit:contain;transform-origin:var(--x,50%) var(--y,50%)}.lupa.z{cursor:zoom-out}.lupa.z img{transform:scale(3)}
+.acoes{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}.acoes .fim{margin-left:auto}
+#aviso{margin:0 0 12px}
+[hidden]{display:none!important}
+@media (max-width:760px){.par{grid-template-columns:1fr}.lupa{height:42vh}#ligar{grid-template-columns:1fr}}
+</style>
+</head>
+<body><main>
+<header><h1>Câmera do Sebo</h1><span id="estado" role="status">Carregando</span>
+<div class="dir"><select id="dia" aria-label="Dia"></select><select id="ordem" aria-label="Ordem das fotos"><option value="antigas">Mais antigas primeiro</option><option value="novas">Mais novas primeiro</option></select><button id="bligar">Celular</button><button class="p" id="pasta">Abrir pasta</button></div></header>
+<p class="faixa" id="erro" hidden></p>
+<section id="ligar" hidden>
+  <img id="qr" alt="Código QR para abrir a página do app no celular"><div><h2>Ligar o celular</h2><ol>
+  <li>Aponte a câmera do celular para o código ao lado e abra o endereço.</li>
+  <li>Instale o app seguindo a página.</li>
+  <li>No app, toque em <b>Toque para ligar ao PC</b> e digite:<br><span class="cod" id="cod"></span></li></ol>
+  <p style="color:var(--muted);margin:10px 0 0">Se o app não achar o PC, o endereço é <span class="end" id="ip"></span></p></div>
+</section>
+<div class="faixa" id="conferir" hidden><span></span><button id="bconf">Conferir agora</button></div>
+<p id="vazio" hidden></p><ul id="grade"></ul>
+<footer><span id="ver"></span><button id="bver">Procurar atualização</button></footer>
+</main>
+<dialog id="d" aria-labelledby="dt">
+  <div class="cab"><h2 id="dt"></h2><div class="dir"><button id="ant">Anterior</button><button id="prox">Próxima</button><button id="fecha">Fechar</button></div></div>
+  <p class="faixa" id="aviso" hidden></p>
+  <div class="par"><figure><figcaption>Original</figcaption><div class="lupa"><img id="io" alt="Foto original"></div></figure>
+  <figure><figcaption>Pronta</figcaption><div class="lupa"><img id="ip2" alt="Foto pronta"></div></figure></div>
+  <div class="acoes"><button class="p" id="aok">Está boa</button><button id="ain"></button><button id="agi">Girar</button><button class="fim" id="aap">Apagar</button></div>
+  <p id="refaz" style="color:var(--muted);margin:12px 0 0"></p>
+</dialog>
+<script>
+const $=i=>document.getElementById(i);let D=null,dia='',aberta=null,soRever=false,mostrar=null,chave='',falhas=0,vista=null,ordem='antigas';try{if(localStorage.ordem==='novas')ordem='novas'}catch(e){}
+$('ordem').value=ordem;
+// a ordem é a do número, que é a ordem em que as fotos foram tiradas
+const cmp=(a,b)=>(a.num-b.num||a.suf.localeCompare(b.suf))*(ordem==='novas'?-1:1);
+const q=f=>'dia='+D.dia+'&num='+f.num+'&suf='+f.suf,rep=f=>D.fotos.some(g=>g.num===f.num&&g.suf!==f.suf),rever=f=>(f.estado==='duvida'||f.estado==='falhou'||rep(f))&&!f.conferida,emFila=f=>f.estado==='fila'||f.estado==='tratando';
+const post=async u=>{const r=await fetch(u,{method:'POST',headers:{'X-Painel':'1'}});if(!r.ok)throw Error((await r.json().catch(()=>({}))).erro||'Não deu certo. Tente de novo.');};
+const nomeDia=d=>d===D.hoje?'Hoje':d.split('-').reverse().join('/');
+async function ler(){
+  try{const r=await fetch('/dados'+(dia?'?dia='+dia:''));if(!r.ok)throw 0;D=await r.json();falhas=0;desenhar();}
+  catch(e){if(++falhas>1){$('erro').hidden=false;$('erro').textContent='O programa foi fechado. Abra a Câmera do Sebo pelo atalho na área de trabalho.';}}
+}
+function versao(){
+  if(vista!==null&&vista!==D.versao.n){location.reload();return;}vista=D.versao.n;
+  const e=D.nova.estado,p=e==='pronta';$('ver').textContent='Versão '+D.versao.versao+(p?'. A '+D.nova.versao+' está pronta e entra sozinha quando você parar de usar.'+(D.nova.texto?' Novidades: '+D.nova.texto:''):{'em dia':', a mais nova.',procurando:'. Procurando.',baixando:'. Baixando a '+D.nova.versao+'.',erro:'. Não consegui procurar atualização. Tento de novo mais tarde.'}[e]||'.');
+  $('bver').textContent=p?'Atualizar agora':'Procurar atualização';$('bver').disabled=e==='baixando'||e==='procurando';}
+function desenhar(){
+  versao();
+  D.fotos.sort(cmp);
+  $('erro').hidden=!D.erro;$('erro').textContent=D.erro;
+  const c=D.celular,lig=c.segundos!=null&&c.segundos<40;
+  $('estado').textContent=(D.fila?'Tratando '+D.fila+(D.fila>1?' fotos':' foto'):D.pronto?'Pronto':'Preparando')+(lig?(c.faltam?', faltam '+c.faltam+' no celular':', celular ligado'):'')+(D.fotos.length?', '+D.fotos.length+(D.fotos.length>1?' fotos no dia':' foto no dia'):'');
+  const dias=D.dias.includes(D.hoje)?D.dias:[D.hoje,...D.dias],k=dias.join()+D.dia;
+  if($('dia').dataset.k!==k){$('dia').dataset.k=k;$('dia').replaceChildren(...dias.map(x=>new Option(nomeDia(x),x,false,x===D.dia)));}
+  const nunca=!D.dias.length&&!lig;$('ligar').hidden=!(mostrar??nunca);
+  if(!$('ligar').hidden){$('cod').textContent=D.codigo.slice(0,3)+' '+D.codigo.slice(3);$('ip').textContent=D.endereco.replace(/^http:\/\/|:.*$/g,'');if($('qr').dataset.e!==D.endereco){$('qr').dataset.e=D.endereco;$('qr').src='/qr.svg?'+Date.now();}}
+  const r=D.fotos.filter(rever).length;$('conferir').hidden=!r;$('conferir').firstElementChild.textContent=r===1?'1 foto para conferir antes de cadastrar.':r+' fotos para conferir antes de cadastrar.';
+  $('vazio').hidden=!!D.fotos.length;$('vazio').textContent='Nenhuma foto neste dia. Elas aparecem aqui assim que o celular enviar.';
+  const n=ordem+JSON.stringify([D.fotos,D.buracos])+D.dia;if(n!==chave){chave=n;
+    const foco=document.activeElement?.dataset?.n;
+    const tudo=[...D.fotos,...D.buracos].sort(cmp);
+    $('grade').replaceChildren(...tudo.map(f=>{const li=document.createElement('li');
+      if(f.vazio){li.className='bur';const t=document.createElement('b');t.textContent=f.nome;li.append(t,' '+f.vazio);return li;}
+      const b=document.createElement('button');b.dataset.n=f.nome;if(rever(f))b.className='conf';
+      let m;if(emFila(f)||f.estado==='falhou'){m=document.createElement('span');m.className='vaga';m.textContent=f.estado==='falhou'?'Não deu para tratar':'Tratando';}
+      else{m=new Image();m.loading='lazy';m.alt='Foto '+f.nome;m.src='/img?'+q(f)+'&v='+f.v;}
+      const l=document.createElement('span');l.className='leg';const a=document.createElement('b'),h=document.createElement('span');a.textContent=f.nome;h.textContent=f.hora;l.append(a,h);b.append(m,l);
+      if(rever(f)){const v=document.createElement('span');v.className='av';v.textContent=frase(f);b.append(v);}
+      b.onclick=()=>{soRever=false;abrir(f.nome);};li.append(b);return li;}));
+    if(foco)document.querySelector('#grade [data-n="'+foco+'"]')?.focus();
+    if(aberta&&$('d').open)encher();}
+}
+const frase=f=>{if(rep(f))return 'Há duas fotos com o número '+String(f.num).padStart(3,'0')+'. Se for o mesmo livro, apague uma.';const t=f.duvidas.slice(0,2).join('. ');return t?t[0].toUpperCase()+t.slice(1)+'.':'Confira esta foto.';};
+const atual=()=>D.fotos.find(f=>f.nome===aberta);
+function abrir(n){aberta=n;encher();if(!$('d').open)$('d').showModal();}
+function encher(){const f=atual();if(!f){$('d').close();return;}
+  $('dt').textContent='Foto '+f.nome;$('aviso').hidden=!rever(f);$('aviso').textContent=rever(f)?frase(f):'';
+  const o='/img?qual=original&grande=1&'+q(f)+'&v='+f.v,p='/img?grande=1&'+q(f)+'&v='+f.v;
+  if($('io').dataset.s!==o){$('io').dataset.s=o;$('io').src=o;document.querySelectorAll('.lupa').forEach(l=>l.classList.remove('z'));}
+  $('ip2').hidden=emFila(f)||f.estado==='falhou';if(!$('ip2').hidden&&$('ip2').dataset.s!==p){$('ip2').dataset.s=p;$('ip2').src=p;}
+  $('ain').textContent=f.modo==='inteira'?'Recortar de novo':'Usar sem recorte';
+  $('refaz').textContent='Para fotografar de novo, abra a foto '+f.nome+' no app do celular e toque em Refazer. O número continua o mesmo.';
+  $('aok').textContent=rever(f)?'Está boa':'Fechar';for(const b of ['ain','agi'])$(b).disabled=emFila(f);
+  const l=fila(),i=l.findIndex(x=>x.nome===aberta);$('ant').disabled=i<=0;$('prox').disabled=i<0||i>=l.length-1;}
+const fila=()=>soRever?D.fotos.filter(f=>rever(f)||f.nome===aberta):D.fotos;
+function ir(d){const l=fila(),i=l.findIndex(x=>x.nome===aberta)+d;if(l[i])abrir(l[i].nome);}
+async function acao(a,segue){const f=atual();if(!f)return;try{const l=fila(),i=l.findIndex(x=>x.nome===aberta),s=l[i+1]||(segue&&l[i-1]);
+  await post('/acao?a='+a+'&'+q(f));if(segue){if(s)aberta=s.nome;else $('d').close();}await ler();if($('d').open)encher();}catch(e){$('aviso').hidden=false;$('aviso').textContent=e.message;}}
+$('aok').onclick=()=>rever(atual())?acao('conferir',true):$('d').close();
+$('ain').onclick=()=>acao(atual().modo==='inteira'?'recorte':'inteira');$('agi').onclick=()=>acao('girar');
+$('aap').onclick=()=>{if(confirm('Apagar a foto '+aberta+'? As outras mantêm os números.'))acao('apagar',true);};
+$('ant').onclick=()=>ir(-1);$('prox').onclick=()=>ir(1);$('fecha').onclick=()=>$('d').close();$('d').onclose=()=>aberta=null;
+$('d').addEventListener('keydown',e=>{if(e.key==='ArrowLeft')ir(-1);if(e.key==='ArrowRight')ir(1);});
+document.querySelectorAll('.lupa').forEach(l=>{const m=e=>{const r=l.getBoundingClientRect();document.querySelectorAll('.lupa img').forEach(i=>{i.style.setProperty('--x',(e.clientX-r.left)/r.width*100+'%');i.style.setProperty('--y',(e.clientY-r.top)/r.height*100+'%');});};
+  l.onclick=e=>{m(e);const z=!l.classList.contains('z');document.querySelectorAll('.lupa').forEach(x=>x.classList.toggle('z',z));};l.onmousemove=m;});
+$('bconf').onclick=()=>{soRever=true;const f=D.fotos.find(rever);if(f)abrir(f.nome);};
+$('pasta').onclick=()=>post('/abrir?dia='+D.dia).catch(e=>{$('erro').hidden=false;$('erro').textContent=e.message;});
+$('ordem').onchange=()=>{ordem=$('ordem').value;try{localStorage.ordem=ordem}catch(e){}if(D)desenhar();};
+$('bver').onclick=()=>post('/atualizar?o='+(D.nova.estado==='pronta'?'aplicar':'procurar')).then(()=>setTimeout(ler,400)).catch(e=>{$('ver').textContent=e.message;});
+$('bligar').onclick=()=>{mostrar=$('ligar').hidden;desenhar();};
+$('dia').onchange=()=>{dia=$('dia').value===D.hoje?'':$('dia').value;if(!dia)dia=D.hoje;ler();};
+ler();setInterval(ler,2000);
+</script></body></html>

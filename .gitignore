@@ -1,0 +1,6 @@
+chaves/
+*.jks
+*.key
+senha.txt
+bin/
+__pycache__/
