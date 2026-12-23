@@ -29,7 +29,7 @@ button:disabled{opacity:.45;cursor:default}
 .conf{border:3px solid #e0a100!important}.conf .av{background:var(--warn);color:var(--wt);display:block;padding:6px 12px;font-size:14px;line-height:1.35}
 #grade{align-items:start}.bur{display:grid;place-content:center;justify-items:center;aspect-ratio:1;border:2px dashed var(--line);border-radius:10px;color:var(--muted)}.bur b{font-size:20px;color:var(--text)}
 footer{margin-top:40px;color:var(--muted);display:flex;gap:14px;align-items:center;flex-wrap:wrap}
-#vazio{color:var(--muted);padding:40px 0;text-align:center}
+#vazio{color:var(--muted);padding:40px 0;text-align:center}#logo{height:270px;width:auto}.marca{display:block;height:50px;width:auto;margin:-4px -8px -4px 0}
 dialog{width:min(1240px,96vw);max-height:96vh;border:0;border-radius:14px;background:var(--bg);color:var(--text);padding:18px 22px}
 dialog::backdrop{background:rgba(0,0,0,.65)}
 .cab{display:flex;gap:12px;align-items:center;margin-bottom:12px;flex-wrap:wrap}.cab h2{margin:0;font-size:22px}.cab .dir{margin-left:auto;display:flex;gap:8px}
@@ -42,7 +42,7 @@ dialog::backdrop{background:rgba(0,0,0,.65)}
 </style>
 </head>
 <body><main>
-<header><h1>Câmera do Sebo</h1><span id="estado" role="status">Carregando</span>
+<header><picture><source srcset="/marca-escura.png" media="(prefers-color-scheme:dark)"><img src="/marca.png" alt="" class="marca"></picture><h1>Câmera do Sebo</h1><span id="estado" role="status">Carregando</span>
 <div class="dir"><select id="dia" aria-label="Dia"></select><select id="ordem" aria-label="Ordem das fotos"><option value="antigas">Mais antigas primeiro</option><option value="novas">Mais novas primeiro</option></select><button id="bligar">Celular</button><button class="p" id="pasta">Abrir pasta</button></div></header>
 <p class="faixa" id="erro" hidden></p>
 <section id="ligar" hidden>
@@ -53,7 +53,7 @@ dialog::backdrop{background:rgba(0,0,0,.65)}
   <p style="color:var(--muted);margin:10px 0 0">Se o app não achar o PC, o endereço é <span class="end" id="ip"></span></p></div>
 </section>
 <div class="faixa" id="conferir" hidden><span></span><button id="bconf">Conferir agora</button></div>
-<p id="vazio" hidden></p><ul id="grade"></ul>
+<div id="vazio" hidden><picture><source srcset="/logo-escuro.png" media="(prefers-color-scheme:dark)"><img src="/logo.png" alt="Sebo Monarquia" id="logo"></picture><p>Nenhuma foto neste dia. Elas aparecem aqui assim que o celular enviar.</p></div><ul id="grade"></ul>
 <footer><span id="ver"></span><button id="bver">Procurar atualização</button></footer>
 </main>
 <dialog id="d" aria-labelledby="dt">
@@ -91,7 +91,7 @@ function desenhar(){
   const nunca=!D.dias.length&&!lig;$('ligar').hidden=!(mostrar??nunca);
   if(!$('ligar').hidden){$('cod').textContent=D.codigo.slice(0,3)+' '+D.codigo.slice(3);$('ip').textContent=D.endereco.replace(/^http:\/\/|:.*$/g,'');if($('qr').dataset.e!==D.endereco){$('qr').dataset.e=D.endereco;$('qr').src='/qr.svg?'+Date.now();}}
   const r=D.fotos.filter(rever).length;$('conferir').hidden=!r;$('conferir').firstElementChild.textContent=r===1?'1 foto para conferir antes de cadastrar.':r+' fotos para conferir antes de cadastrar.';
-  $('vazio').hidden=!!D.fotos.length;$('vazio').textContent='Nenhuma foto neste dia. Elas aparecem aqui assim que o celular enviar.';
+  $('vazio').hidden=!!D.fotos.length;$('logo').hidden=!$('ligar').hidden;
   const n=ordem+JSON.stringify([D.fotos,D.buracos])+D.dia;if(n!==chave){chave=n;
     const foco=document.activeElement?.dataset?.n;
     const tudo=[...D.fotos,...D.buracos].sort(cmp);

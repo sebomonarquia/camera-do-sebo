@@ -30,7 +30,7 @@ public class Fotos extends Activity {
     private Banco banco;
     private String dia;
     private List<Banco.Foto> lista = new ArrayList<Banco.Foto>();
-    private TextView titulo, resumo;
+    private TextView titulo, resumo, semFotos;
     private Button antes, depois, ordem;
     private Grade grade;
     private final Handler ui = new Handler();
@@ -92,7 +92,23 @@ public class Fotos extends Activity {
         g.setClipToPadding(false);
         grade = new Grade();
         g.setAdapter(grade);
-        raiz.addView(g, new LinearLayout.LayoutParams(-1, 0, 1));
+        FrameLayout meio = new FrameLayout(this);
+        meio.addView(g, new FrameLayout.LayoutParams(-1, -1));
+        LinearLayout vazio = new LinearLayout(this);
+        vazio.setOrientation(LinearLayout.VERTICAL);
+        vazio.setGravity(Gravity.CENTER);
+        vazio.setPadding(p, 0, p, Ui.dp(this, 48));
+        ImageView logo = new ImageView(this);
+        logo.setImageResource(R.drawable.logo);
+        logo.setContentDescription("Sebo Monarquia");
+        vazio.addView(logo, new LinearLayout.LayoutParams(-1, Ui.dp(this, 210)));
+        semFotos = Ui.texto(this, "", 16, Ui.FRACO);
+        semFotos.setGravity(Gravity.CENTER);
+        semFotos.setPadding(0, Ui.dp(this, 20), 0, 0);
+        vazio.addView(semFotos);
+        meio.addView(vazio, new FrameLayout.LayoutParams(-1, -1));
+        g.setEmptyView(vazio);
+        raiz.addView(meio, new LinearLayout.LayoutParams(-1, 0, 1));
         setContentView(raiz);
     }
 
@@ -124,8 +140,10 @@ public class Fotos extends Activity {
         int no = 0, duv = 0;
         for (Banco.Foto f : lista) { if (f.estado == Banco.ENVIADA) no++; if (rever(f)) duv++; }
         titulo.setText(dia.equals(Banco.hoje()) ? "Hoje" : dia.substring(8) + "/" + dia.substring(5, 7));
-        resumo.setText(lista.isEmpty() ? "Nenhuma foto neste dia." : lista.size() + (lista.size() == 1 ? " tirada, " : " tiradas, ") + no + " no PC"
+        resumo.setText(lista.isEmpty() ? Ui.situacao(this) : lista.size() + (lista.size() == 1 ? " tirada, " : " tiradas, ") + no + " no PC"
                 + (duv > 0 ? ", " + duv + " para conferir" : "") + "\n" + Ui.situacao(this));
+        ordem.setVisibility(lista.isEmpty() ? View.GONE : View.VISIBLE);
+        semFotos.setText("Nenhuma foto neste dia." + (dia.equals(Banco.hoje()) ? "\nToque em Câmera para começar." : ""));
         List<String> l = banco.dias();
         if (!l.contains(Banco.hoje())) l.add(0, Banco.hoje());
         int i = l.indexOf(dia);

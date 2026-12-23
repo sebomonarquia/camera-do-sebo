@@ -1,14 +1,14 @@
 {
- "n": 3,
- "versao": "1.2",
- "texto": "Ordem das fotos do dia, limpeza em 60 dias e atualização pela internet",
+ "n": 4,
+ "versao": "1.3",
+ "texto": "Ícone e marca do Sebo Monarquia no celular e no computador.",
  "arquivos": {
   "acervo.py": {
    "sha": "dcccb7df2ae8017a12fa7b536098a4224fbb9cb341e484f4e7973c7eecc9539e",
    "tam": 11794
   },
   "apk.json": {
-   "sha": "89d8b853117da46baa27e54cbafd62b11578b9ac4c4274568120dd023574a47d",
+   "sha": "50ad663c1d6880e68fa5183218a9f95cd36a48afc20d3e70cdcb01cc573595ba",
    "tam": 26
   },
   "atualizar.py": {
@@ -16,12 +16,12 @@
    "tam": 6507
   },
   "camera-do-sebo.apk": {
-   "sha": "be27fd5a57418d6490000c6ca4e3327273c66dd04e763e7459da516eca74ec34",
-   "tam": 57818
+   "sha": "ede0226a8e7ec9ff1ae05ff55cbcd62d6ddbdc2a334f847ab375c23104b1a18c",
+   "tam": 266950
   },
   "icone.ico": {
-   "sha": "b4b38fc976ac6de56a5f5613e90dc32217c4c1f02cfafd8a0806e1ab26735036",
-   "tam": 15018
+   "sha": "e0227f63505e71d6477a56154d15550242f1f115822bc90ca00a66f54c7b2f5b",
+   "tam": 50592
   },
   "instalar.py": {
    "sha": "6cf2c8d8f5163c5bb78c335dfc9805639dc3b1e36fc2e0c9b7a2982cdce22a86",
@@ -44,27 +44,43 @@
    "tam": 4574861
   },
   "paginas/celular.html": {
-   "sha": "63a140f801996398653bc9a18e9a36b7e1eb1a22bc3c4409bbefb4a0da312402",
-   "tam": 5914
+   "sha": "9d672fd4b6ed0ce2e6246d82d5dbfef1d683d5740f1b5cdda31609e8ca914bc7",
+   "tam": 6169
   },
   "paginas/icone.png": {
-   "sha": "9ccd926cf54fc174f2b41d2d1b78644fe204268de759a08bdea3bbb7311043d4",
-   "tam": 8580
+   "sha": "7f22c28e9ca3ef3710dd6f23adf6f114262ed7dba75996f9a1bc6bad8a32d354",
+   "tam": 24350
+  },
+  "paginas/logo-escuro.png": {
+   "sha": "f989ca03ec13cd1c58bb56a716a7f3e8f7281ec7ee9904da3e952725d9959ce8",
+   "tam": 151618
+  },
+  "paginas/logo.png": {
+   "sha": "e2d70f59d20f51b0135523652c2e4ff0a8ac47ee40e2e048bb8a780f671f476c",
+   "tam": 142158
+  },
+  "paginas/marca-escura.png": {
+   "sha": "f5cd57fbe66ece35eae6ab669c81da37fbcbee5ded975500331cdd34eb332c14",
+   "tam": 14322
+  },
+  "paginas/marca.png": {
+   "sha": "2cc5b24a28269c2e68e8046c12fdd78cdc3decb99a270085fea83bf1ae2d70ee",
+   "tam": 13614
   },
   "paginas/painel.html": {
-   "sha": "116043028abe3e55062271281e332978d9736c558fc13a88f86709ab7115ae26",
-   "tam": 13979
+   "sha": "2dac4a05e5c68561d9dc50ff3d8f590767e69af56dbcc867a10fd9eb723b7747",
+   "tam": 14372
   },
   "programa.py": {
-   "sha": "a3b5ea6d9e31fad4808833c326d06a211753836593d428b63fea7e4a99b3dcd0",
-   "tam": 23144
+   "sha": "41f993d61c0eaea7e3fe11aa3e3593f44fbb134a5144daa4732cc18c32662037",
+   "tam": 23890
   },
   "tratamento.py": {
    "sha": "ca4b30fd8f71626739ef23442a65f008731638d75a7bc816fce40ddbeb8f0502",
    "tam": 23658
   },
   "versao.json": {
-   "sha": "969b1d6543e2864ad5cf6ace2c980f3aa189e3ca2586ab443e06dd5e4f257125",
+   "sha": "1a00effe00774a7cbb3b795d323b54517f44cc393f43817e9df7c455ba91209c",
    "tam": 25
   }
  }

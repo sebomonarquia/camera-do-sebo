@@ -18,6 +18,7 @@ import threading
 import time
 import urllib.parse
 import webbrowser
+import zlib
 from datetime import date, datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -332,8 +333,8 @@ class Pedido(BaseHTTPRequestHandler):
             if u.path == "/app/camera-do-sebo.apk" and not post:
                 return self.arquivo(os.path.join(AQUI, "camera-do-sebo.apk"), "application/vnd.android.package-archive",
                                     [("Content-Disposition", 'attachment; filename="camera-do-sebo.apk"')])
-            if u.path == "/icone.png" and not post:
-                return self.arquivo(os.path.join(AQUI, "paginas", "icone.png"), "image/png")
+            if u.path in ("/icone.png", "/marca.png", "/marca-escura.png", "/logo.png", "/logo-escuro.png") and not post:
+                return self.arquivo(os.path.join(AQUI, "paginas", u.path[1:]), "image/png")
             # daqui para baixo é o painel: só neste computador
             anfitriao = (self.headers.get("Host") or "").rsplit(":", 1)[0]
             if self.client_address[0] != "127.0.0.1" or anfitriao not in ("localhost", "127.0.0.1"):
@@ -511,6 +512,24 @@ def ja_aberto():
         return False
 
 
+def avisar_icone():
+    """O Windows guarda o ícone antigo dos atalhos: avisa uma vez quando o arquivo muda."""
+    try:
+        with open(os.path.join(AQUI, "icone.ico"), "rb") as f:
+            novo = str(zlib.crc32(f.read()))
+        marca = os.path.join(INTERNO, "icone.txt")
+        if os.path.exists(marca):
+            with open(marca) as f:
+                if f.read() == novo:
+                    return
+        if os.name == "nt":
+            ctypes.windll.shell32.SHChangeNotify(0x08000000, 0, None, None)
+        with open(marca, "w") as f:
+            f.write(novo)
+    except Exception as e:
+        log.warning("ícone: %s", e)
+
+
 def main():
     if "--sair" in sys.argv:
         try:
@@ -544,6 +563,7 @@ def main():
     for f, a in ((trabalhar, (ac, estado)), (vigiar_pasta, (ac,)), (faxina, (ac,)), (cuidar_da_versao, (srv.at, ac, cfg)), (responder_busca, (cfg,))):
         threading.Thread(target=f, args=a, daemon=True).start()
     log.info("iniciado em %s, fotos em %s", meu_ip(), RAIZ)
+    avisar_icone()
     if not quieto:
         webbrowser.open(painel)
     srv.serve_forever()
