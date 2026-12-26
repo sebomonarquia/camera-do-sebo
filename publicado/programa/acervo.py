@@ -188,6 +188,19 @@ class Acervo:
             self._avisar()
             return True
 
+    def recortar_dia(self, dia):
+        """Refaz o recorte de todas as fotos do dia a partir das originais. As marcadas "sem recorte" ficam como estão."""
+        n = 0
+        with self.trava:
+            for f in self.do_dia(dia):
+                if f["modo"] != "recorte" or f["estado"] in ("fila", "tratando") or not os.path.exists(self.original(f)):
+                    continue
+                self.db.execute("UPDATE fotos SET estado='fila',conferida=0,mexida=? WHERE dia=? AND num=? AND serie=?",
+                                (time.time(), dia, f["num"], f["serie"]))
+                n += 1
+            self._avisar()
+        return n
+
     def conferir(self, dia, num, sufixo):
         with self.trava:
             self.db.execute("UPDATE fotos SET conferida=1,mexida=? WHERE dia=? AND num=? AND sufixo=?", (time.time(), dia, num, sufixo))

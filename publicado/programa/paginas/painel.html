@@ -54,7 +54,7 @@ dialog::backdrop{background:rgba(0,0,0,.65)}
 </section>
 <div class="faixa" id="conferir" hidden><span></span><button id="bconf">Conferir agora</button></div>
 <div id="vazio" hidden><picture><source srcset="/logo-escuro.png" media="(prefers-color-scheme:dark)"><img src="/logo.png" alt="Sebo Monarquia" id="logo"></picture><p>Nenhuma foto neste dia. Elas aparecem aqui assim que o celular enviar.</p></div><ul id="grade"></ul>
-<footer><span id="ver"></span><button id="bver">Procurar atualização</button></footer>
+<footer><span id="ver"></span><button id="bver">Procurar atualização</button><button id="brec" hidden>Recortar de novo as fotos do dia</button></footer>
 </main>
 <dialog id="d" aria-labelledby="dt">
   <div class="cab"><h2 id="dt"></h2><div class="dir"><button id="ant">Anterior</button><button id="prox">Próxima</button><button id="fecha">Fechar</button></div></div>
@@ -91,6 +91,7 @@ function desenhar(){
   const nunca=!D.dias.length&&!lig;$('ligar').hidden=!(mostrar??nunca);
   if(!$('ligar').hidden){$('cod').textContent=D.codigo.slice(0,3)+' '+D.codigo.slice(3);$('ip').textContent=D.endereco.replace(/^http:\/\/|:.*$/g,'');if($('qr').dataset.e!==D.endereco){$('qr').dataset.e=D.endereco;$('qr').src='/qr.svg?'+Date.now();}}
   const r=D.fotos.filter(rever).length;$('conferir').hidden=!r;$('conferir').firstElementChild.textContent=r===1?'1 foto para conferir antes de cadastrar.':r+' fotos para conferir antes de cadastrar.';
+  $('brec').hidden=!D.fotos.length;$('brec').disabled=!!D.fila;
   $('vazio').hidden=!!D.fotos.length;$('logo').hidden=!$('ligar').hidden;
   const n=ordem+JSON.stringify([D.fotos,D.buracos])+D.dia;if(n!==chave){chave=n;
     const foco=document.activeElement?.dataset?.n;
@@ -133,6 +134,7 @@ $('bconf').onclick=()=>{soRever=true;const f=D.fotos.find(rever);if(f)abrir(f.no
 $('pasta').onclick=()=>post('/abrir?dia='+D.dia).catch(e=>{$('erro').hidden=false;$('erro').textContent=e.message;});
 $('ordem').onchange=()=>{ordem=$('ordem').value;try{localStorage.ordem=ordem}catch(e){}if(D)desenhar();};
 $('bver').onclick=()=>post('/atualizar?o='+(D.nova.estado==='pronta'?'aplicar':'procurar')).then(()=>setTimeout(ler,400)).catch(e=>{$('ver').textContent=e.message;});
+$('brec').onclick=()=>{if(confirm('Recortar de novo todas as fotos de '+nomeDia(D.dia).toLowerCase()+'? As fotos prontas deste dia serão trocadas pelas novas, com os mesmos números.'))post('/recortar-dia?dia='+D.dia).then(ler).catch(e=>{$('erro').hidden=false;$('erro').textContent=e.message;});};
 $('bligar').onclick=()=>{mostrar=$('ligar').hidden;desenhar();};
 $('dia').onchange=()=>{dia=$('dia').value===D.hoje?'':$('dia').value;if(!dia)dia=D.hoje;ler();};
 ler();setInterval(ler,2000);

@@ -6,7 +6,7 @@ def sobe():
   for _ in range(40):
     try:return json.loads(get('/dados'))
     except Exception:time.sleep(.5)
-p=go();c=sobe()['codigo'];k=json.loads(get('/celular/parear?codigo='+c,d=b''))['chave'];D='2026-12-23';R=[open(f'/home/claude/foto/in/00{i}.jpg','rb').read() for i in range(1,8)]
+p=go();c=sobe()['codigo'];k=json.loads(get('/celular/parear?codigo='+c,d=b''))['chave'];D='2026-12-26';R=[open(f'/home/claude/foto/in/00{i}.jpg','rb').read() for i in range(1,8)]
 t=time.time()
 def manda(n):
   b=R[n%7];return json.loads(get(f'/celular/foto?dia={D}&num={n}&versao=1&serie=cel1&hora={D}T10:00:{n:02d}&sha={hashlib.sha256(b).hexdigest()}',{'X-Chave':k},b))['ok']

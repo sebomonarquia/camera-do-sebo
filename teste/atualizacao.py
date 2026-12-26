@@ -48,7 +48,7 @@ open(T+'/falsa.key','w').write('11'*32);pub(6,marca('falsa'),T+'/falsa.key');ok(
 pub(2);ok('versao antiga assinada: ignorada',procurar()=='em dia')
 pub(7,lambda P:open(P+'/programa.py','w').write('isto nao e python('));ok('versao 7 quebrada baixa',procurar()=='pronta');post('/atualizar?o=aplicar');time.sleep(9);ok('versao que nao abre: voltou sozinho para a 4',D()['versao']['n']==4)
 ok('versao ruim nao volta a ser oferecida',procurar()=='em dia')
-pub(8,lambda P:os.remove(P+'/modelos/sam_enc.onnx'));procurar();post('/atualizar?o=aplicar');time.sleep(5);t=time.time();
+pub(8,lambda P:os.remove(P+'/modelos/livro.onnx'));procurar();post('/atualizar?o=aplicar');time.sleep(5);t=time.time();
 while time.time()-t<340:
   d=None
   try:d=json.loads(u.urlopen('http://localhost:8790/dados',timeout=2).read())

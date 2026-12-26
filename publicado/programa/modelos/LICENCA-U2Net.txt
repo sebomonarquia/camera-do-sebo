@@ -1,3 +1,6 @@
+livro.onnx: derivado do U2-Net (u2netp), de Xuebin Qin e outros, licenca Apache 2.0 abaixo; retreinado com fotos de livros.
+borda.onnx: rede propria do projeto Camera do Sebo.
+
                                  Apache License
                            Version 2.0, January 2004
                         http://www.apache.org/licenses/

@@ -281,6 +281,9 @@ class Pedido(BaseHTTPRequestHandler):
     def log_message(self, *a):
         pass
 
+    def log_error(self, formato, *a):
+        log.info("pedido incompleto: " + formato, *a)
+
     def responder(self, corpo, tipo="application/json; charset=utf-8", cod=200, extra=()):
         if isinstance(corpo, (dict, list)):
             corpo = json.dumps(corpo, ensure_ascii=False).encode()
@@ -340,7 +343,8 @@ class Pedido(BaseHTTPRequestHandler):
             if self.client_address[0] != "127.0.0.1" or anfitriao not in ("localhost", "127.0.0.1"):
                 return self.responder({"erro": "O painel só abre no computador."}, cod=403)
             return self.painel(u.path, q, post)
-        except (ConnectionError, TimeoutError):
+        except (ConnectionError, TimeoutError) as e:
+            log.info("conexão caiu em %s: %r", self.path.split("?")[0], e)     # o celular tenta de novo sozinho
             self.close_connection = True
         except (ValueError, KeyError) as e:
             self.responder({"erro": f"pedido inválido: {e}"}, cod=400)
@@ -442,6 +446,8 @@ class Pedido(BaseHTTPRequestHandler):
                 if os.name == "nt":
                     os.startfile(alvo)
                 return self.responder({"ok": True})
+            if p == "/recortar-dia":
+                return self.responder({"n": ac.recortar_dia(self._dia(q))})
             dia, num, suf = self._dia(q), int(q["num"]), q.get("suf", "")
             if p == "/acao":
                 a = q["a"]
