@@ -11,6 +11,8 @@ import threading
 import time
 from datetime import datetime, timedelta
 
+DIAS_GUARDADAS = 30      # depois disso, prontas e originais são apagadas sozinhas
+
 
 def gravar_seguro(caminho, dados):
     """Escreve num temporário, garante no disco e só então troca. Tenta de novo se o SGI estiver com a foto aberta."""
@@ -85,21 +87,29 @@ class Acervo:
             return self.db.execute("SELECT * FROM fotos WHERE dia=? AND estado!='apagada' ORDER BY num,sufixo", (dia,)).fetchall()
 
     def apagadas(self, dia):
+        """{número: nomes que ainda dá para restaurar}. Lista vazia: a original não está mais no PC."""
         with self.trava:
-            return {r[0] for r in self.db.execute("SELECT num FROM fotos WHERE dia=? AND estado='apagada'", (dia,))}
+            fs = self.db.execute("SELECT * FROM fotos WHERE dia=? AND estado='apagada' ORDER BY num,sufixo", (dia,)).fetchall()
+        guardadas, r = self._nomes_em(self.originais, dia) if fs else set(), {}
+        for f in fs:
+            r.setdefault(f["num"], []).extend([self.nome(f)] if self.nome(f) in guardadas else [])
+        return r
 
     def dias(self):
         with self.trava:
-            return [r[0] for r in self.db.execute("SELECT DISTINCT dia FROM fotos WHERE estado!='apagada' ORDER BY dia DESC LIMIT 60")]
+            ds = self.db.execute("SELECT dia,SUM(estado!='apagada') FROM fotos GROUP BY dia ORDER BY dia DESC").fetchall()
+        # dia com tudo apagado continua na lista enquanto der para restaurar
+        return [d for d, vivas in ds if vivas or any(self.apagadas(d).values())][:60]
+
+    @staticmethod
+    def _nomes_em(raiz, dia):
+        try:
+            return {os.path.splitext(n)[0] for n in os.listdir(os.path.join(raiz, dia)) if n.lower().endswith(".jpg")}
+        except OSError:
+            return set()
 
     def _nomes_no_disco(self, dia):
-        r = set()
-        for p in (self.prontas, self.originais):
-            try:
-                r.update(os.path.splitext(n)[0] for n in os.listdir(os.path.join(p, dia)) if n.lower().endswith(".jpg"))
-            except OSError:
-                pass
-        return r
+        return self._nomes_em(self.prontas, dia) | self._nomes_em(self.originais, dia)
 
     def ultimo_numero(self, dia):
         """Olha o banco e também as pastas: se o banco se perder, nenhuma foto antiga é sobrescrita."""
@@ -178,6 +188,29 @@ class Acervo:
                 apagar(self.pronta(f))
             self._avisar()
 
+    def apagar_varias(self, dia, fotos):
+        """Apaga as escolhidas no painel. A original fica guardada, para dar para restaurar. Devolve quantas saíram."""
+        n = 0
+        for num, suf in fotos:
+            with self.trava:
+                f = self.achar(dia, num, sufixo=suf)
+                if f and f["estado"] != "apagada":
+                    self.apagar(dia, num, f["serie"], f["versao"])
+                    n += 1
+        return n
+
+    def restaurar(self, dia, fotos):
+        """Traz de volta com o mesmo número: a foto é tratada de novo a partir da original."""
+        n = 0
+        with self.trava:
+            for num, suf in fotos:
+                f = self.achar(dia, num, sufixo=suf)
+                if f and f["estado"] == "apagada" and os.path.exists(self.original(f)):
+                    self.db.execute("UPDATE fotos SET estado='fila',mexida=? WHERE dia=? AND num=? AND serie=?", (time.time(), dia, num, f["serie"]))
+                    n += 1
+            self._avisar()
+        return n
+
     def pedir(self, dia, num, sufixo, modo=None, girar=False):
         with self.trava:
             f = self.achar(dia, num, sufixo=sufixo)
@@ -236,8 +269,8 @@ class Acervo:
         self.mudou += 1
         self.sinal.set()
 
-    def limpar_antigas(self, dias=60):
-        """Prontas e originais saem do disco 60 dias depois de tiradas E de chegarem ao PC.
+    def limpar_antigas(self, dias=DIAS_GUARDADAS):
+        """Prontas e originais saem do disco 30 dias depois de tiradas E de chegarem ao PC.
         Só mexe em pastas de dia (2026-12-23) e em arquivos do programa (001.jpg, 001b.jpg)."""
         corte = datetime.now() - timedelta(days=dias)
         limite, n = corte.strftime("%Y-%m-%d"), 0
