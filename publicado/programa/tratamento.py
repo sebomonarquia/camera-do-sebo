@@ -113,6 +113,19 @@ def passo2(rede, b, g):
     return som / np.maximum(pes, 1e-6) * t + m * (1 - t)
 
 
+def conter(p, g):
+    """A segunda rede só encosta na borda. Se ela fugir para longe do livro que a primeira achou
+    (sombra numa parede áspera), aquele pedaço inteiro sai. Sem fuga, devolve p sem tocar em nada."""
+    tam, livro = max(g.shape), partes(g)
+    d = cv2.distanceTransform(1 - livro, cv2.DIST_L2, 5)
+    n, r = cv2.connectedComponents(((p > .5) & (d > tam * .002)).astype(np.uint8))
+    fuga = np.unique(r[(r > 0) & (d > tam * .009)])
+    if not len(fuga):
+        return p
+    k = cv2.dilate(np.isin(r, fuga).astype(np.uint8), np.ones((7, 7), np.uint8)) > 0
+    return np.where(k, np.minimum(p, g), p).astype(np.float32)
+
+
 # ---------- acabamento: lados inteiros, cantos de verdade ----------
 def _ler(img, x, y):
     return cv2.remap(img, x.astype(np.float32), y.astype(np.float32), cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
@@ -425,7 +438,7 @@ class Tratador:
             raise FotoInvalida("Não encontrei um livro na foto")
         incerto = (m1 & m2).sum() < .965 * max(int((m1 | m2).sum()), 1)
         # 2) a beirada em tamanho cheio; a segunda volta parte do resultado da primeira
-        p = passo2(self.borda, b, passo2(self.borda, b, g))
+        p = conter(passo2(self.borda, b, conter(passo2(self.borda, b, g), g)), g)
         k = partes(p)
         if k.mean() < .05:
             raise FotoInvalida("Não encontrei um livro na foto")
