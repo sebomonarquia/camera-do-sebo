@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Consulta de preço | Sebo Monarquia</title>
+<style>
+:root{color-scheme:light dark;--bg:#f7f5f2;--card:#fff;--text:#231f1c;--muted:#6b625b;--line:#ddd6ce;--accent:#9b1c1c;--on-accent:#fff;--err:#a31515;--ok:#1d6b3a}
+@media (prefers-color-scheme:dark){:root{--bg:#1a1716;--card:#25211f;--text:#f0ebe6;--muted:#aba198;--line:#3d3632;--accent:#c43c3c;--on-accent:#fff;--err:#ff9a90;--ok:#86d6a2}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 "Segoe UI",system-ui,sans-serif}
+main{max-width:760px;margin:0 auto;padding:40px 20px}
+.loja{color:var(--muted);margin:0}
+h1{font-size:28px;line-height:1.2;margin:0 0 24px}
+label{display:block;font-weight:600;margin-bottom:8px}
+.linha{display:flex;gap:10px}
+input{flex:1;min-width:0;font:600 28px/1.2 Consolas,ui-monospace,monospace;padding:14px 16px;border:2px solid var(--line);border-radius:8px;background:var(--card);color:var(--text)}
+input:focus{outline:none;border-color:var(--accent)}
+button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--text);padding:6px 12px}
+button.abrir{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:600;padding:0 24px}
+button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+#msg{min-height:24px;margin:10px 0 0}
+#msg.erro{color:var(--err)} #msg.ok{color:var(--ok)}
+.op{display:flex;align-items:center;gap:8px;font-weight:400;margin:12px 0 0}.op input{flex:none;width:18px;height:18px;margin:0;accent-color:var(--accent)}
+.topo{display:flex;justify-content:space-between;align-items:center;margin-top:36px}
+h2{font-size:18px;margin:0}
+ul{list-style:none;margin:10px 0 0;padding:0;border-top:1px solid var(--line)}
+li{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+li b{font:600 17px Consolas,ui-monospace,monospace}
+li time{color:var(--muted);font-size:14px}
+.acoes{margin-left:auto;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}
+button.link{border:0;background:none;padding:4px 0;text-decoration:underline}
+#vazio{color:var(--muted)}
+[hidden]{display:none!important}
+@media (max-width:560px){input{font-size:21px}.acoes{margin-left:0}}
+</style>
+</head>
+<body>
+<main>
+  <p class="loja">Sebo Monarquia</p>
+  <h1>Consulta de preço</h1>
+  <form id="f" autocomplete="off">
+    <label for="isbn">Bipe ou digite o ISBN</label>
+    <div class="linha">
+      <input id="isbn" inputmode="numeric" autofocus spellcheck="false" aria-describedby="msg">
+      <button class="abrir">Abrir</button>
+    </div>
+    <label class="op"><input id="sgi" type="checkbox" checked> Pesquisar também no cadastro do SGI</label>
+    <p id="msg" role="status"></p>
+  </form>
+  <div class="topo"><h2>Últimas consultas</h2><button id="limpar" type="button" hidden>Limpar lista</button></div>
+  <p id="vazio">Os livros consultados aparecem aqui.</p>
+  <ul id="lista"></ul>
+</main>
+<script src="pagina.js"></script>
+</body>
+</html>

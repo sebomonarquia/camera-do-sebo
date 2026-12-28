@@ -6,6 +6,7 @@ Fotos de livros do celular direto para o PC, já recortadas em 1500x1500 com fun
 - `android/`: app de câmera (Java, sem dependências). `montar.sh` gera o APK.
 - `instalador/`: instalador do Windows e o iniciador, que troca a versão e desfaz se ela não abrir.
 - `publicar/`: monta e assina uma versão nova.
+- `consulta-de-preco/`: extensão do Brave. Bipa o ISBN e abre a Estante Virtual, a Amazon e, pelo programa do PC (`sgi.py`), o cadastro do SGI. Não se atualiza sozinha.
 - `teste/`: testes automáticos.
 
 As chaves que assinam as versões não ficam aqui.

@@ -1,0 +1,22 @@
+{
+  "manifest_version": 3,
+  "name": "Consulta de preço - Sebo Monarquia",
+  "version": "1.1",
+  "description": "Bipe o ISBN e veja o livro na Estante Virtual, na Amazon e no cadastro do SGI.",
+  "permissions": [
+    "storage",
+    "notifications"
+  ],
+  "action": {
+    "default_title": "Consulta de preço"
+  },
+  "background": {
+    "service_worker": "fundo.js"
+  },
+  "icons": {
+    "128": "icone.png"
+  },
+  "host_permissions": [
+    "http://localhost:8790/*"
+  ]
+}

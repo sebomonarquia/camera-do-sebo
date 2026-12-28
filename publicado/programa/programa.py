@@ -26,6 +26,7 @@ AQUI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, AQUI)
 from acervo import DIAS_GUARDADAS, Acervo  # noqa: E402
 from atualizar import Atualizador, instalada  # noqa: E402
+import sgi  # noqa: E402
 
 PORTA, PORTA_BUSCA = 8790, 8791
 MAX_FOTO = 40 * 1024 * 1024
@@ -448,6 +449,14 @@ class Pedido(BaseHTTPRequestHandler):
                 else:
                     threading.Thread(target=at.procurar, daemon=True).start()
                 return self.responder({"ok": True})
+            if p == "/sgi":                 # a página de consulta de preço bipou um livro
+                if not re.fullmatch(r"97[89]\d{10}", q["isbn"]):
+                    raise ValueError("isbn")
+                try:
+                    return self.responder({"ok": True, "texto": sgi.abrir(q["isbn"])})
+                except sgi.Parou as e:
+                    log.info("sgi: %s", e)
+                    return self.responder({"ok": False, "texto": str(e)})
             if p == "/abrir":
                 alvo = {"novas": ac.novas, "raiz": ac.raiz}.get(q.get("o")) or os.path.join(ac.prontas, self._dia(q))
                 os.makedirs(alvo, exist_ok=True)
