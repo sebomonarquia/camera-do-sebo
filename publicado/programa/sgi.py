@@ -12,7 +12,7 @@ TITULOS = ("Cadastro de Livro", "Livros")
 CONTROLE = "ThunderRT5UserControl"
 CAMPO = (52, 42)                                    # meio do Código de Barras, dentro da área dos campos
 # por dentro das bordas: código de barras, título, autor, editora, ISBN e assunto
-CAMPOS = ((12, 35, 112, 49), (12, 76, 366, 90), (12, 116, 366, 130), (12, 156, 142, 170), (272, 156, 364, 170), (12, 196, 258, 210))
+CAMPOS = ((18, 35, 118, 49), (18, 76, 366, 90), (18, 116, 366, 130), (18, 156, 142, 170), (278, 156, 364, 170), (18, 196, 258, 210))
 TITULO = CAMPOS[1]
 _vez = threading.Lock()
 

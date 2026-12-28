@@ -1,7 +1,7 @@
 {
- "n": 6,
- "versao": "1.5",
- "texto": "Cores mais vivas nas fotos, cabeçalho novo com tudo no topo, e apagar várias fotos de uma vez, com Desfazer e Restaurar. As fotos passam a ser apagadas sozinhas depois de 30 dias.",
+ "n": 7,
+ "versao": "1.6",
+ "texto": "Ao bipar na consulta de preço, o ISBN vai também para o cadastro do SGI e a pesquisa é feita sozinha. Nada é gravado: conferir, pôr o preço e gravar continuam com você. As fotos não mudam.",
  "arquivos": {
   "acervo.py": {
    "sha": "aef99f944f76ed6723e90acd95cdf498c7413e4e010e973b07db05c36003ec2c",
@@ -72,15 +72,19 @@
    "tam": 21085
   },
   "programa.py": {
-   "sha": "7cac6765d159117ee3dcddf2a362322ecaa4c9d32f36fd773d88a0cd99026388",
-   "tam": 24907
+   "sha": "ed7e227a7fe541279814f565cf66d698c81679e174123bdfe82c58cc8dca84df",
+   "tam": 25399
+  },
+  "sgi.py": {
+   "sha": "b6c863e4980a81a9975a35beb9fae7d37258016266892acf5f3414e5f952bf18",
+   "tam": 11634
   },
   "tratamento.py": {
    "sha": "adcadec781bceb8c8519b6226f188066d6034151dc7a1a0e3fa307b2b4180344",
    "tam": 27082
   },
   "versao.json": {
-   "sha": "741650ad6c172293ac0ab35ebda6482a39c70dd46ff549ee9b7d33c3094df9b2",
+   "sha": "8bd957ef937fd203e1e6f5a4cb00fdf022c698c71d0a1c652860e273498d35b6",
    "tam": 25
   }
  }
