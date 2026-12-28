@@ -24,7 +24,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, AQUI)
-from acervo import Acervo  # noqa: E402
+from acervo import DIAS_GUARDADAS, Acervo  # noqa: E402
 from atualizar import Atualizador, instalada  # noqa: E402
 
 PORTA, PORTA_BUSCA = 8790, 8791
@@ -169,7 +169,7 @@ def faxina(ac):
         try:
             n = ac.limpar_antigas()
             if n:
-                log.info("faxina: %d arquivos com mais de 60 dias apagados", n)
+                log.info("faxina: %d arquivos com mais de %d dias apagados", n, DIAS_GUARDADAS)
         except Exception:
             log.exception("faxina")
         time.sleep(24 * 3600)
@@ -361,6 +361,14 @@ class Pedido(BaseHTTPRequestHandler):
             raise ValueError("dia")
         return d
 
+    @staticmethod
+    def _fotos(q):
+        """'001,002b' -> [(1, ''), (2, 'b')]"""
+        r = [re.fullmatch(r"(\d{3,4})([b-z]?)", x) for x in q["fotos"].split(",")]
+        if not all(r):
+            raise ValueError("fotos")
+        return [(int(m[1]), m[2]) for m in r]
+
     def celular(self, o, q, post):
         ac, cfg = self.server.acervo, self.server.cfg
         if o == "ola":
@@ -448,6 +456,11 @@ class Pedido(BaseHTTPRequestHandler):
                 return self.responder({"ok": True})
             if p == "/recortar-dia":
                 return self.responder({"n": ac.recortar_dia(self._dia(q))})
+            if p == "/apagar":
+                return self.responder({"n": ac.apagar_varias(self._dia(q), self._fotos(q))})
+            if p == "/restaurar":
+                n = ac.restaurar(self._dia(q), self._fotos(q))
+                return self.responder({"n": n} if n else {"erro": "A foto original não está mais guardada."}, cod=200 if n else 409)
             dia, num, suf = self._dia(q), int(q["num"]), q.get("suf", "")
             if p == "/acao":
                 a = q["a"]
@@ -474,8 +487,8 @@ class Pedido(BaseHTTPRequestHandler):
                    "modo": f["modo"], "conferida": f["conferida"], "v": int(f["mexida"] * 1000), "hora": (f["hora"] or "")[11:16]} for f in ac.do_dia(dia)]
             # buraco na sequência: foi apagada ou ainda não chegou? O painel precisa dizer
             tem, sumiu = {f["num"] for f in fs}, ac.apagadas(dia)
-            buracos = [{"num": n, "nome": f"{n:03d}", "suf": "", "vazio": "apagada" if n in sumiu else "não chegou"}
-                       for n in range(1, ac.ultimo_numero(dia) + 1) if n not in tem][:200]
+            buracos = [{"num": n, "nome": f"{n:03d}", "suf": "", "vazio": "apagada" if n in sumiu else "não chegou", "volta": sumiu.get(n, [])}
+                       for n in range(1, ac.ultimo_numero(dia) + 1) if n not in tem][:1000]
             c = dict(cfg.celular)
             c["segundos"] = int(time.time() - c.pop("visto")) if c else None
             try:

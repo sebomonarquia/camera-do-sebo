@@ -7,12 +7,20 @@
 :root{color-scheme:light dark;--bg:#f7f5f2;--card:#fff;--text:#231f1c;--muted:#6b625b;--line:#ddd6ce;--accent:#9b1c1c;--on:#fff;--ok:#1d6b3a;--warn:#fff0c9;--wt:#5c4300}
 @media (prefers-color-scheme:dark){:root{--bg:#1a1716;--card:#25211f;--text:#f0ebe6;--muted:#aba198;--line:#3d3632;--accent:#c43c3c;--ok:#86d6a2;--warn:#40330f;--wt:#ffe3a1}}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 "Segoe UI",system-ui,sans-serif}
-main{max-width:1240px;margin:0 auto;padding:24px 24px 60px}
-header{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;margin-bottom:18px}
-h1{font-size:24px;margin:0;line-height:1.2}header .dir{margin-left:auto;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
-button,select{font:inherit;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 14px;cursor:pointer;min-height:42px}
+main{max-width:1240px;margin:0 auto;padding:20px 24px 100px}
+header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+header>div{max-width:1240px;margin:0 auto;padding:12px 24px}
+.linha{display:flex;flex-wrap:wrap;gap:10px;align-items:center;min-height:50px}.linha .dir{margin-left:auto;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+#barra,#selecao{border-top:1px solid var(--line);margin-top:10px;padding-top:10px}
+h1{font-size:24px;margin:0;line-height:1.2}#ver{display:block;color:var(--muted);font-size:14px;line-height:1.35}
+#chegou{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-right:10px}
+#todas{display:inline-flex;gap:10px;align-items:center}
+.cx{width:22px;height:22px;border:2px solid var(--muted);border-radius:6px;display:inline-grid;place-items:center;flex:none}
+.cx::after{content:"";width:6px;height:11px;border:solid #fff;border-width:0 3px 3px 0;transform:translateY(-1px) rotate(45deg);visibility:hidden}
+[aria-checked=true]>.cx,[aria-pressed=true]>.cx{background:var(--accent);border-color:var(--accent)}[aria-checked=true]>.cx::after,[aria-pressed=true]>.cx::after{visibility:visible}
+button,select{font:inherit;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 14px;cursor:pointer;min-height:42px;white-space:nowrap}
 button.p{background:var(--accent);border-color:var(--accent);color:var(--on);font-weight:600}
-button:disabled{opacity:.45;cursor:default}
+button:disabled{opacity:.45;cursor:default}button:hover:not(:disabled),select:hover{border-color:var(--muted)}
 :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 #estado{color:var(--muted)}#estado b{color:var(--text)}
 .faixa{background:var(--warn);color:var(--wt);border-radius:8px;padding:12px 16px;margin:0 0 16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
@@ -22,14 +30,20 @@ button:disabled{opacity:.45;cursor:default}
 .cod{font:700 34px/1.2 Consolas,ui-monospace,monospace;letter-spacing:.12em}
 .end{font-family:Consolas,ui-monospace,monospace;overflow-wrap:anywhere}
 #grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:14px;padding:0;margin:0;list-style:none}
-#grade button{display:block;width:100%;padding:0;overflow:hidden;text-align:left;border-radius:10px;position:relative}
+#grade .foto{display:block;width:100%;padding:0;overflow:hidden;text-align:left;border-radius:10px;position:relative}
 #grade img,#grade .vaga{display:block;width:100%;aspect-ratio:1;object-fit:contain;background:#fff;color:#6b625b}
 .vaga{display:grid!important;place-items:center;font-size:15px}
 .leg{display:flex;justify-content:space-between;gap:8px;padding:8px 12px;align-items:baseline}.leg b{font-size:20px}.leg span{color:var(--muted);font-size:14px}
 .conf{border:3px solid #e0a100!important}.conf .av{background:var(--warn);color:var(--wt);display:block;padding:6px 12px;font-size:14px;line-height:1.35}
 #grade{align-items:start}.bur{display:grid;place-content:center;justify-items:center;aspect-ratio:1;border:2px dashed var(--line);border-radius:10px;color:var(--muted)}.bur b{font-size:20px;color:var(--text)}
-footer{margin-top:40px;color:var(--muted);display:flex;gap:14px;align-items:center;flex-wrap:wrap}
-#vazio{color:var(--muted);padding:40px 0;text-align:center}#logo{height:270px;width:auto}.marca{display:block;height:50px;width:auto;margin:-4px -8px -4px 0}
+.bur button{margin-top:8px}
+.foto .cx{position:absolute;top:8px;right:8px;width:32px;height:32px;border-radius:8px;background:#fff;border-color:#6b625b;box-shadow:0 1px 5px #0005;opacity:0}.foto .cx::after{width:9px;height:16px}
+.foto:hover .cx,.foto:focus-visible .cx,.foto[aria-pressed=true] .cx{opacity:1}@media(hover:none){.foto .cx{opacity:1}}
+.foto[aria-pressed=true] .cx{background:var(--accent);border-color:#fff}#grade .foto[aria-pressed=true]{border-color:var(--accent)!important;box-shadow:0 0 0 3px var(--accent)}.foto[aria-pressed=true] img{opacity:.72}
+#p{width:min(480px,92vw);border:1px solid var(--line);padding:22px}#p h2{margin:0 0 8px;font-size:21px}#p p{margin:0}#p div{display:flex;justify-content:flex-end;gap:10px;margin-top:18px}
+#recado{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--text);color:var(--bg);border-radius:10px;padding:10px 12px 10px 18px;display:flex;gap:14px;align-items:center;box-shadow:0 8px 30px #0006;z-index:9;width:max-content;max-width:94vw}
+#recado button{background:none;color:inherit;border-color:currentColor;font-weight:600}
+#vazio{color:var(--muted);padding:40px 0;text-align:center}#logo{height:270px;width:auto}.marca{display:block;height:46px;width:auto}
 dialog{width:min(1240px,96vw);max-height:96vh;border:0;border-radius:14px;background:var(--bg);color:var(--text);padding:18px 22px}
 dialog::backdrop{background:rgba(0,0,0,.65)}
 .cab{display:flex;gap:12px;align-items:center;margin-bottom:12px;flex-wrap:wrap}.cab h2{margin:0;font-size:22px}.cab .dir{margin-left:auto;display:flex;gap:8px}
@@ -38,12 +52,20 @@ dialog::backdrop{background:rgba(0,0,0,.65)}
 .acoes{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}.acoes .fim{margin-left:auto}
 #aviso{margin:0 0 12px}
 [hidden]{display:none!important}
-@media (max-width:760px){.par{grid-template-columns:1fr}.lupa{height:42vh}#ligar{grid-template-columns:1fr}}
+@media (max-width:1130px){.longo{display:none}}
+@media (max-width:760px){header{position:static}.linha .dir{margin-left:0}.par{grid-template-columns:1fr}.lupa{height:42vh}#ligar{grid-template-columns:1fr}}
 </style>
 </head>
-<body><main>
-<header><picture><source srcset="/marca-escura.png" media="(prefers-color-scheme:dark)"><img src="/marca.png" alt="" class="marca"></picture><h1>Câmera do Sebo</h1><span id="estado" role="status">Carregando</span>
-<div class="dir"><select id="dia" aria-label="Dia"></select><select id="ordem" aria-label="Ordem das fotos"><option value="antigas">Mais antigas primeiro</option><option value="novas">Mais novas primeiro</option></select><button id="bligar">Celular</button><button class="p" id="pasta">Abrir pasta</button></div></header>
+<body>
+<header><div>
+<div class="linha"><picture><source srcset="/marca-escura.png" media="(prefers-color-scheme:dark)"><img src="/marca.png" alt="" class="marca"></picture><div><h1>Câmera do Sebo</h1><span id="ver"></span></div>
+  <div class="dir"><span id="chegou" hidden><span role="status"></span><button class="p" id="bver">Atualizar agora</button></span><span id="estado" role="status">Carregando</span></div></div>
+<div class="linha" id="barra"><select id="dia" aria-label="Dia"></select><select id="ordem" aria-label="Ordem das fotos"><option value="antigas">Mais antigas primeiro</option><option value="novas">Mais novas primeiro</option></select>
+  <div class="dir"><button id="bsel">Selecionar fotos</button><button id="brec">Recortar de novo<span class="longo"> as fotos do dia</span></button><button id="bligar">Celular</button><button class="p" id="pasta">Abrir pasta</button></div></div>
+<div class="linha" id="selecao" hidden><button id="todas" role="checkbox" aria-checked="false"><span class="cx"></span>Selecionar todas</button><b id="conta" role="status"></b>
+  <div class="dir"><button id="cancela">Cancelar</button><button class="p" id="apaga">Apagar</button></div></div>
+</div></header>
+<main>
 <p class="faixa" id="erro" hidden></p>
 <section id="ligar" hidden>
   <img id="qr" alt="Código QR para abrir a página do app no celular"><div><h2>Ligar o celular</h2><ol>
@@ -54,8 +76,9 @@ dialog::backdrop{background:rgba(0,0,0,.65)}
 </section>
 <div class="faixa" id="conferir" hidden><span></span><button id="bconf">Conferir agora</button></div>
 <div id="vazio" hidden><picture><source srcset="/logo-escuro.png" media="(prefers-color-scheme:dark)"><img src="/logo.png" alt="Sebo Monarquia" id="logo"></picture><p>Nenhuma foto neste dia. Elas aparecem aqui assim que o celular enviar.</p></div><ul id="grade"></ul>
-<footer><span id="ver"></span><button id="bver">Procurar atualização</button><button id="brec" hidden>Recortar de novo as fotos do dia</button></footer>
 </main>
+<dialog id="p" aria-labelledby="pt"><h2 id="pt"></h2><p id="pp"></p><div><button id="pnao">Cancelar</button><button class="p" id="psim"></button></div></dialog>
+<div id="recado" role="status" hidden><span></span><button></button></div>
 <dialog id="d" aria-labelledby="dt">
   <div class="cab"><h2 id="dt"></h2><div class="dir"><button id="ant">Anterior</button><button id="prox">Próxima</button><button id="fecha">Fechar</button></div></div>
   <p class="faixa" id="aviso" hidden></p>
@@ -65,21 +88,34 @@ dialog::backdrop{background:rgba(0,0,0,.65)}
   <p id="refaz" style="color:var(--muted);margin:12px 0 0"></p>
 </dialog>
 <script>
-const $=i=>document.getElementById(i);let D=null,dia='',aberta=null,soRever=false,mostrar=null,chave='',falhas=0,vista=null,ordem='antigas';try{if(localStorage.ordem==='novas')ordem='novas'}catch(e){}
+const $=i=>document.getElementById(i);let D=null,dia='',aberta=null,soRever=false,mostrar=null,chave='',falhas=0,vista=null,ordem='antigas',modo=false,diaAntes='',atualizando=0,relogio;const marcadas=new Set();try{if(localStorage.ordem==='novas')ordem='novas'}catch(e){}
 $('ordem').value=ordem;
 // a ordem é a do número, que é a ordem em que as fotos foram tiradas
 const cmp=(a,b)=>(a.num-b.num||a.suf.localeCompare(b.suf))*(ordem==='novas'?-1:1);
 const q=f=>'dia='+D.dia+'&num='+f.num+'&suf='+f.suf,rep=f=>D.fotos.some(g=>g.num===f.num&&g.suf!==f.suf),rever=f=>(f.estado==='duvida'||f.estado==='falhou'||rep(f))&&!f.conferida,emFila=f=>f.estado==='fila'||f.estado==='tratando';
-const post=async u=>{const r=await fetch(u,{method:'POST',headers:{'X-Painel':'1'}});if(!r.ok)throw Error((await r.json().catch(()=>({}))).erro||'Não deu certo. Tente de novo.');};
+const post=async u=>{const r=await fetch(u,{method:'POST',headers:{'X-Painel':'1'}});if(!r.ok)throw Error((await r.json().catch(()=>({}))).erro||'Não deu certo. Tente de novo.');return r.json();};
 const nomeDia=d=>d===D.hoje?'Hoje':d.split('-').reverse().join('/');
 async function ler(){
   try{const r=await fetch('/dados'+(dia?'?dia='+dia:''));if(!r.ok)throw 0;D=await r.json();falhas=0;desenhar();}
-  catch(e){if(++falhas>1){$('erro').hidden=false;$('erro').textContent='O programa foi fechado. Abra a Câmera do Sebo pelo atalho na área de trabalho.';}}
+  catch(e){if(Date.now()<atualizando)return;if(++falhas>1){$('erro').hidden=false;$('erro').textContent='O programa foi fechado. Abra a Câmera do Sebo pelo atalho na área de trabalho.';}}
 }
 function versao(){
   if(vista!==null&&vista!==D.versao.n){location.reload();return;}vista=D.versao.n;
-  const e=D.nova.estado,p=e==='pronta';$('ver').textContent='Versão '+D.versao.versao+(p?'. A '+D.nova.versao+' está pronta e entra sozinha quando você parar de usar.'+(D.nova.texto?' Novidades: '+D.nova.texto:''):{'em dia':', a mais nova.',procurando:'. Procurando.',baixando:'. Baixando a '+D.nova.versao+'.',erro:'. Não consegui procurar atualização. Tento de novo mais tarde.'}[e]||'.');
-  $('bver').textContent=p?'Atualizar agora':'Procurar atualização';$('bver').disabled=e==='baixando'||e==='procurando';}
+  $('ver').textContent='Versão '+D.versao.versao;
+  const p=D.nova.estado==='pronta';$('chegou').hidden=!p;
+  if(p){const t=$('chegou').firstElementChild;t.textContent='A versão '+D.nova.versao+' está pronta.';t.title=D.nova.texto||'';$('bver').disabled=Date.now()<atualizando;}}
+const fotos=n=>n+(n===1?' foto':' fotos');
+function recado(t,b,f){clearTimeout(relogio);const a=$('recado');a.firstElementChild.textContent=t;a.lastElementChild.textContent=b||'Fechar';a.lastElementChild.onclick=()=>{a.hidden=true;if(f)f();};a.hidden=false;relogio=setTimeout(()=>a.hidden=true,b?15000:6000);}
+function perguntar(t,p,s,f){$('pt').textContent=t;$('pp').textContent=p;$('psim').textContent=s;$('psim').onclick=()=>{$('p').close();f();};$('p').showModal();}
+function barra(){
+  const n=marcadas.size,v=D.fotos.length;
+  $('barra').hidden=modo;$('selecao').hidden=!modo;$('bsel').disabled=!v;$('brec').disabled=!v||!!D.fila;
+  $('todas').setAttribute('aria-checked',n&&n===v?'true':n?'mixed':'false');$('todas').disabled=!v;
+  $('conta').textContent=n?n+' de '+v+(n===1?' selecionada':' selecionadas'):'Clique nas fotos que quer apagar';
+  $('apaga').disabled=!n;$('apaga').textContent=n?'Apagar '+fotos(n):'Apagar';}
+// enquanto seleciona, o dia fica parado: foto nova de outro dia não troca a tela
+function selecionar(s){if(s===modo)return;modo=s;marcadas.clear();if(s){diaAntes=dia;dia=D.dia;$('recado').hidden=true;}else dia=diaAntes;desenhar();(s?$('todas'):$('bsel')).focus({preventScroll:true});}
+async function restaurar(d,l){try{const r=await post('/restaurar?dia='+d+'&fotos='+l.join());recado(r.n===1?'1 foto voltou, com o mesmo número.':r.n+' fotos voltaram, com os mesmos números.');}catch(e){recado(e.message);}ler();}
 function desenhar(){
   versao();
   D.fotos.sort(cmp);
@@ -91,19 +127,27 @@ function desenhar(){
   const nunca=!D.dias.length&&!lig;$('ligar').hidden=!(mostrar??nunca);
   if(!$('ligar').hidden){$('cod').textContent=D.codigo.slice(0,3)+' '+D.codigo.slice(3);$('ip').textContent=D.endereco.replace(/^http:\/\/|:.*$/g,'');if($('qr').dataset.e!==D.endereco){$('qr').dataset.e=D.endereco;$('qr').src='/qr.svg?'+Date.now();}}
   const r=D.fotos.filter(rever).length;$('conferir').hidden=!r;$('conferir').firstElementChild.textContent=r===1?'1 foto para conferir antes de cadastrar.':r+' fotos para conferir antes de cadastrar.';
-  $('brec').hidden=!D.fotos.length;$('brec').disabled=!!D.fila;
-  $('vazio').hidden=!!D.fotos.length;$('logo').hidden=!$('ligar').hidden;
-  const n=ordem+JSON.stringify([D.fotos,D.buracos])+D.dia;if(n!==chave){chave=n;
+  for(const n of marcadas)if(!D.fotos.some(f=>f.nome===n))marcadas.delete(n);
+  barra();
+  $('vazio').hidden=!!(D.fotos.length||D.buracos.length);$('logo').hidden=!$('ligar').hidden;
+  const n=ordem+modo+JSON.stringify([D.fotos,D.buracos])+D.dia;if(n!==chave){chave=n;
     const foco=document.activeElement?.dataset?.n;
-    const tudo=[...D.fotos,...D.buracos].sort(cmp);
+    // buracos seguidos viram um quadro só ("004 a 009")
+    const vagos=[];for(const f of [...D.buracos].sort((a,b)=>a.num-b.num)){const u=vagos[vagos.length-1];
+      if(u&&u.ate===f.num-1&&u.vazio===f.vazio&&!u.volta.length===!f.volta.length){u.ate=f.num;u.fim=f.nome;u.volta.push(...f.volta);}else vagos.push({...f,ate:f.num,volta:[...f.volta]});}
+    const tudo=[...D.fotos,...vagos].sort(cmp);
     $('grade').replaceChildren(...tudo.map(f=>{const li=document.createElement('li');
-      if(f.vazio){li.className='bur';const t=document.createElement('b');t.textContent=f.nome;li.append(t,' '+f.vazio);return li;}
-      const b=document.createElement('button');b.dataset.n=f.nome;if(rever(f))b.className='conf';
+      if(f.vazio){li.className='bur';const t=document.createElement('b');t.textContent=f.nome+(f.fim?' a '+f.fim:'');const s=document.createElement('span');s.textContent=!f.fim?f.vazio:f.vazio==='apagada'?'apagadas':'não chegaram';li.append(t,s);
+        if(f.volta.length&&!modo){const r=document.createElement('button'),d=D.dia;r.textContent='Restaurar';r.onclick=()=>{r.disabled=true;restaurar(d,f.volta);};li.append(r);}
+        return li;}
+      const b=document.createElement('button');b.dataset.n=f.nome;b.className=rever(f)?'foto conf':'foto';
       let m;if(emFila(f)||f.estado==='falhou'){m=document.createElement('span');m.className='vaga';m.textContent=f.estado==='falhou'?'Não deu para tratar':'Tratando';}
       else{m=new Image();m.loading='lazy';m.alt='Foto '+f.nome;m.src='/img?'+q(f)+'&v='+f.v;}
       const l=document.createElement('span');l.className='leg';const a=document.createElement('b'),h=document.createElement('span');a.textContent=f.nome;h.textContent=f.hora;l.append(a,h);b.append(m,l);
       if(rever(f)){const v=document.createElement('span');v.className='av';v.textContent=frase(f);b.append(v);}
-      b.onclick=()=>{soRever=false;abrir(f.nome);};li.append(b);return li;}));
+      if(modo){const c=document.createElement('span');c.className='cx';b.append(c);b.setAttribute('aria-pressed',marcadas.has(f.nome));}
+      b.onclick=()=>{if(!modo){soRever=false;abrir(f.nome);return;}
+        if(!marcadas.delete(f.nome))marcadas.add(f.nome);b.setAttribute('aria-pressed',marcadas.has(f.nome));barra();};li.append(b);return li;}));
     if(foco)document.querySelector('#grade [data-n="'+foco+'"]')?.focus();
     if(aberta&&$('d').open)encher();}
 }
@@ -133,8 +177,14 @@ document.querySelectorAll('.lupa').forEach(l=>{const m=e=>{const r=l.getBounding
 $('bconf').onclick=()=>{soRever=true;const f=D.fotos.find(rever);if(f)abrir(f.nome);};
 $('pasta').onclick=()=>post('/abrir?dia='+D.dia).catch(e=>{$('erro').hidden=false;$('erro').textContent=e.message;});
 $('ordem').onchange=()=>{ordem=$('ordem').value;try{localStorage.ordem=ordem}catch(e){}if(D)desenhar();};
-$('bver').onclick=()=>post('/atualizar?o='+(D.nova.estado==='pronta'?'aplicar':'procurar')).then(()=>setTimeout(ler,400)).catch(e=>{$('ver').textContent=e.message;});
-$('brec').onclick=()=>{if(confirm('Recortar de novo todas as fotos de '+nomeDia(D.dia).toLowerCase()+'? As fotos prontas deste dia serão trocadas pelas novas, com os mesmos números.'))post('/recortar-dia?dia='+D.dia).then(ler).catch(e=>{$('erro').hidden=false;$('erro').textContent=e.message;});};
+$('bver').onclick=()=>{atualizando=Date.now()+90000;$('bver').disabled=true;post('/atualizar?o=aplicar').then(()=>recado('Atualizando. O painel volta sozinho em instantes.')).catch(e=>{atualizando=0;$('bver').disabled=false;recado(e.message);});};
+$('brec').onclick=()=>{const d=D.dia;perguntar('Recortar de novo as fotos do dia?','As fotos prontas de '+nomeDia(d).toLowerCase()+' serão trocadas pelas novas, com os mesmos números.','Recortar de novo',()=>post('/recortar-dia?dia='+d).then(ler).catch(e=>recado(e.message)));};
+$('bsel').onclick=()=>selecionar(true);$('cancela').onclick=()=>selecionar(false);$('pnao').onclick=()=>$('p').close();
+$('todas').onclick=()=>{const t=marcadas.size===D.fotos.length;marcadas.clear();if(!t)D.fotos.forEach(f=>marcadas.add(f.nome));document.querySelectorAll('.foto').forEach(b=>b.setAttribute('aria-pressed',!t));barra();};
+$('apaga').onclick=()=>{const d=D.dia,l=D.fotos.map(f=>f.nome).filter(n=>marcadas.has(n)).sort(),n=l.length,u=n===1;if(!n)return;
+  perguntar(n===D.fotos.length&&!u?'Apagar todas as '+n+' fotos do dia?':'Apagar '+fotos(n)+'?',(u?'A foto '+l[0]+' sai':n<=6?'As fotos '+l.slice(0,-1).join(', ')+' e '+l[n-1]+' saem':'Elas saem')+' do painel e da pasta de fotos prontas. As outras mantêm os números.','Apagar '+fotos(n),async()=>{
+    try{const r=await post('/apagar?dia='+d+'&fotos='+l.join());selecionar(false);recado(fotos(r.n)+(r.n===1?' apagada.':' apagadas.'),'Desfazer',()=>restaurar(d,l));}catch(e){recado(e.message);}ler();});};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&modo&&!$('p').open)selecionar(false);});
 $('bligar').onclick=()=>{mostrar=$('ligar').hidden;desenhar();};
 $('dia').onchange=()=>{dia=$('dia').value===D.hoje?'':$('dia').value;if(!dia)dia=D.hoje;ler();};
 ler();setInterval(ler,2000);

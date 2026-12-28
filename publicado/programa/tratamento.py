@@ -3,12 +3,15 @@
 Nada aqui redesenha o livro: riscos, manchas, amassados e amarelado continuam como na foto.
 """
 import io
+import logging
 import os
 
 import cv2
 import numpy as np
 import onnxruntime as ort
 from PIL import Image, ImageCms, ImageOps
+
+import filtro
 
 Image.MAX_IMAGE_PIXELS = 260_000_000
 LADO = 1500          # tamanho final (px)
@@ -534,7 +537,7 @@ class Tratador:
         fundo = 255 * (1 - S)[..., None]
         al = A.astype(np.float32)[..., None] / 255
         out = np.clip(L * al + fundo * (1 - al), 0, 255)
-        return np.round(out).astype(np.uint8)
+        return np.round(out).astype(np.uint8), A
 
     def tratar(self, dados):
         """Devolve (jpeg_bytes, duvidas)."""
@@ -548,7 +551,12 @@ class Tratador:
         b, aviso = self.cor(a, m)
         if aviso:
             duvidas.append(aviso)
-        return salvar(self.montar(b, m, self.clara)), duvidas
+        pronta, A = self.montar(b, m, self.clara)
+        try:
+            pronta = filtro.aplicar(pronta, A)      # só depois de tudo pronto; se falhar, vale a foto sem filtro
+        except Exception:
+            logging.getLogger("sebo").exception("filtro de cor")
+        return salvar(pronta), duvidas
 
 
 def inteira(dados):

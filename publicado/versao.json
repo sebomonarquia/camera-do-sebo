@@ -1,11 +1,11 @@
 {
- "n": 5,
- "versao": "1.4",
- "texto": "Recorte novo: pega o livro inteiro, com a lombada, mesmo em capa clara. Botão para recortar de novo as fotos do dia.",
+ "n": 6,
+ "versao": "1.5",
+ "texto": "Cores mais vivas nas fotos, cabeçalho novo com tudo no topo, e apagar várias fotos de uma vez, com Desfazer e Restaurar. As fotos passam a ser apagadas sozinhas depois de 30 dias.",
  "arquivos": {
   "acervo.py": {
-   "sha": "3a35a60a18d153269c6583f022b43e288fc96904888c01da8cfcf100007d7b67",
-   "tam": 12443
+   "sha": "aef99f944f76ed6723e90acd95cdf498c7413e4e010e973b07db05c36003ec2c",
+   "tam": 14095
   },
   "apk.json": {
    "sha": "50ad663c1d6880e68fa5183218a9f95cd36a48afc20d3e70cdcb01cc573595ba",
@@ -18,6 +18,10 @@
   "camera-do-sebo.apk": {
    "sha": "ede0226a8e7ec9ff1ae05ff55cbcd62d6ddbdc2a334f847ab375c23104b1a18c",
    "tam": 266950
+  },
+  "filtro.py": {
+   "sha": "e6166c897f4ad5aca8a14185ba6ce8a7a52206d2d461a1d076231570796bb688",
+   "tam": 7011
   },
   "icone.ico": {
    "sha": "e0227f63505e71d6477a56154d15550242f1f115822bc90ca00a66f54c7b2f5b",
@@ -64,19 +68,19 @@
    "tam": 13614
   },
   "paginas/painel.html": {
-   "sha": "7975c819afc24bbd6ed453d61ae2f1354dd4e7b7ef3918970a89b921662fe704",
-   "tam": 14802
+   "sha": "a55e29565a0cdbed28f77b68d09b9da5c1bf4ae345ff9687a2c351e2e71ff627",
+   "tam": 21085
   },
   "programa.py": {
-   "sha": "7e4a5e1c668fc38f2a86b9104f71699efa7dd89313804ac350918b006f8d4069",
-   "tam": 24215
+   "sha": "7cac6765d159117ee3dcddf2a362322ecaa4c9d32f36fd773d88a0cd99026388",
+   "tam": 24907
   },
   "tratamento.py": {
-   "sha": "c414f0940520f7fb6325cbdf3afcfd22de20de5bfe2e64de62a86944ea7842f9",
-   "tam": 26803
+   "sha": "adcadec781bceb8c8519b6226f188066d6034151dc7a1a0e3fa307b2b4180344",
+   "tam": 27082
   },
   "versao.json": {
-   "sha": "2b3231e2b2057efc2003a5bec3d5a7479eac06171ca725b9f50f77e2b6e2dabf",
+   "sha": "741650ad6c172293ac0ab35ebda6482a39c70dd46ff549ee9b7d33c3094df9b2",
    "tam": 25
   }
  }
