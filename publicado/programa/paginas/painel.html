@@ -11,7 +11,9 @@ main{max-width:1240px;margin:0 auto;padding:20px 24px 100px}
 header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
 header>div{max-width:1240px;margin:0 auto;padding:12px 24px}
 .linha{display:flex;flex-wrap:wrap;gap:10px;align-items:center;min-height:50px}.linha .dir{margin-left:auto;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-#barra,#selecao{border-top:1px solid var(--line);margin-top:10px;padding-top:10px}
+#barra,#selecao,#filtros{border-top:1px solid var(--line);margin-top:10px;padding-top:10px}
+#filtros button{display:inline-flex;align-items:center;gap:8px}#filtros svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}#filtros span{color:var(--muted);font-size:14px}
+#filtros button[aria-pressed=true]{background:var(--text);color:var(--bg);border-color:var(--text);font-weight:600}#filtros button[aria-pressed=true] span{color:inherit}
 h1{font-size:24px;margin:0;line-height:1.2}#ver{display:block;color:var(--muted);font-size:14px;line-height:1.35}
 #chegou{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-right:10px}
 #todas{display:inline-flex;gap:10px;align-items:center}
@@ -62,8 +64,9 @@ dialog::backdrop{background:rgba(0,0,0,.65)}
   <div class="dir"><span id="chegou" hidden><span role="status"></span><button class="p" id="bver">Atualizar agora</button></span><span id="estado" role="status">Carregando</span></div></div>
 <div class="linha" id="barra"><select id="dia" aria-label="Dia"></select><select id="ordem" aria-label="Ordem das fotos"><option value="antigas">Mais antigas primeiro</option><option value="novas">Mais novas primeiro</option></select>
   <div class="dir"><button id="bsel">Selecionar fotos</button><button id="brec">Recortar de novo<span class="longo"> as fotos do dia</span></button><button id="bligar">Celular</button><button class="p" id="pasta">Abrir pasta</button></div></div>
-<div class="linha" id="selecao" hidden><button id="todas" role="checkbox" aria-checked="false"><span class="cx"></span>Selecionar todas</button><b id="conta" role="status"></b>
+<div class="linha" id="selecao" hidden><button id="todas" role="checkbox" aria-checked="false"><span class="cx"></span><span id="qtodas">Selecionar todas</span></button><b id="conta" role="status"></b>
   <div class="dir"><button id="cancela">Cancelar</button><button class="p" id="apaga">Apagar</button></div></div>
+<div class="linha" id="filtros" role="group" aria-label="Categoria"></div>
 </div></header>
 <main>
 <p class="faixa" id="erro" hidden></p>
@@ -75,7 +78,7 @@ dialog::backdrop{background:rgba(0,0,0,.65)}
   <p style="color:var(--muted);margin:10px 0 0">Se o app não achar o PC, o endereço é <span class="end" id="ip"></span></p></div>
 </section>
 <div class="faixa" id="conferir" hidden><span></span><button id="bconf">Conferir agora</button></div>
-<div id="vazio" hidden><picture><source srcset="/logo-escuro.png" media="(prefers-color-scheme:dark)"><img src="/logo.png" alt="Sebo Monarquia" id="logo"></picture><p>Nenhuma foto neste dia. Elas aparecem aqui assim que o celular enviar.</p></div><ul id="grade"></ul>
+<div id="vazio" hidden><picture><source srcset="/logo-escuro.png" media="(prefers-color-scheme:dark)"><img src="/logo.png" alt="Sebo Monarquia" id="logo"></picture><p id="nada"></p></div><ul id="grade"></ul>
 </main>
 <dialog id="p" aria-labelledby="pt"><h2 id="pt"></h2><p id="pp"></p><div><button id="pnao">Cancelar</button><button class="p" id="psim"></button></div></dialog>
 <div id="recado" role="status" hidden><span></span><button></button></div>
@@ -90,8 +93,15 @@ dialog::backdrop{background:rgba(0,0,0,.65)}
 <script>
 const $=i=>document.getElementById(i);let D=null,dia='',aberta=null,soRever=false,mostrar=null,chave='',falhas=0,vista=null,ordem='antigas',modo=false,diaAntes='',atualizando=0,relogio;const marcadas=new Set();try{if(localStorage.ordem==='novas')ordem='novas'}catch(e){}
 $('ordem').value=ordem;
-// a ordem é a do número, que é a ordem em que as fotos foram tiradas
-const cmp=(a,b)=>(a.num-b.num||a.suf.localeCompare(b.suf))*(ordem==='novas'?-1:1);
+const CATS={T:['Todas',''],L:['Livros','<path d="M5 4.500A2.500 2.500 0 0 1 7.500 2H19v17H7.500A2.500 2.500 0 0 0 5 21.500zM5 21.500A2.500 2.500 0 0 0 7.500 22H19v-3M9 6.500h6"/>'],
+  CD:['CDs','<circle cx="12" cy="12" r="9.500"/><circle cx="12" cy="12" r="3"/><path d="M12 5.500a6.500 6.500 0 0 1 6.500 6.500"/>'],
+  DVD:['DVDs','<rect x="4.500" y="2" width="15" height="20" rx="1.500"/><path d="M7.500 2v20M11.500 9v6l5-3z"/>'],
+  LP:['LPs','<path d="M2 3.500h12v17H2zM14 4.500a7.500 7.500 0 0 1 0 15M14 9a3 3 0 0 1 0 6"/>']};
+let cat='T';const daCat=f=>cat==='T'||f.cat===cat,V=()=>D.fotos.filter(daCat);
+// dentro da categoria vale a ordem do número. Em "Todas", as categorias se encaixam pela hora: foto refeita ou
+// buraco usa a hora da vizinha, para não sair do lugar
+function porHora(l){for(const c of Object.keys(CATS)){let h='~';for(const f of l.filter(f=>f.cat===c).sort((a,b)=>b.num-a.num)){if(f.quando&&f.quando<h)h=f.quando;f.t=h;}}return l;}
+const cmp=(a,b)=>((a.t<b.t?-1:a.t>b.t?1:0)||a.num-b.num||a.suf.localeCompare(b.suf))*(ordem==='novas'?-1:1);
 const q=f=>'dia='+D.dia+'&num='+f.num+'&suf='+f.suf,rep=f=>D.fotos.some(g=>g.num===f.num&&g.suf!==f.suf),rever=f=>(f.estado==='duvida'||f.estado==='falhou'||rep(f))&&!f.conferida,emFila=f=>f.estado==='fila'||f.estado==='tratando';
 const post=async u=>{const r=await fetch(u,{method:'POST',headers:{'X-Painel':'1'}});if(!r.ok)throw Error((await r.json().catch(()=>({}))).erro||'Não deu certo. Tente de novo.');return r.json();};
 const nomeDia=d=>d===D.hoje?'Hoje':d.split('-').reverse().join('/');
@@ -108,8 +118,9 @@ const fotos=n=>n+(n===1?' foto':' fotos');
 function recado(t,b,f){clearTimeout(relogio);const a=$('recado');a.firstElementChild.textContent=t;a.lastElementChild.textContent=b||'Fechar';a.lastElementChild.onclick=()=>{a.hidden=true;if(f)f();};a.hidden=false;relogio=setTimeout(()=>a.hidden=true,b?15000:6000);}
 function perguntar(t,p,s,f){$('pt').textContent=t;$('pp').textContent=p;$('psim').textContent=s;$('psim').onclick=()=>{$('p').close();f();};$('p').showModal();}
 function barra(){
-  const n=marcadas.size,v=D.fotos.length;
-  $('barra').hidden=modo;$('selecao').hidden=!modo;$('bsel').disabled=!v;$('brec').disabled=!v||!!D.fila;
+  const n=marcadas.size,v=V().length;
+  $('barra').hidden=modo;$('selecao').hidden=!modo;$('bsel').disabled=!v;$('brec').disabled=!D.fotos.length||!!D.fila;
+  $('pasta').textContent='Abrir pasta'+(cat==='T'?'':' '+CATS[cat][0]);$('qtodas').textContent='Selecionar todas'+(cat==='T'?'':' de '+CATS[cat][0]);
   $('todas').setAttribute('aria-checked',n&&n===v?'true':n?'mixed':'false');$('todas').disabled=!v;
   $('conta').textContent=n?n+' de '+v+(n===1?' selecionada':' selecionadas'):'Clique nas fotos que quer apagar';
   $('apaga').disabled=!n;$('apaga').textContent=n?'Apagar '+fotos(n):'Apagar';}
@@ -118,7 +129,8 @@ function selecionar(s){if(s===modo)return;modo=s;marcadas.clear();if(s){diaAntes
 async function restaurar(d,l){try{const r=await post('/restaurar?dia='+d+'&fotos='+l.join());recado(r.n===1?'1 foto voltou, com o mesmo número.':r.n+' fotos voltaram, com os mesmos números.');}catch(e){recado(e.message);}ler();}
 function desenhar(){
   versao();
-  D.fotos.sort(cmp);
+  porHora([...D.fotos,...D.buracos]);D.fotos.sort(cmp);
+  for(const b of $('filtros').children){b.setAttribute('aria-pressed',b.dataset.c===cat);b.lastElementChild.textContent=D.fotos.filter(f=>b.dataset.c==='T'||f.cat===b.dataset.c).length;}
   $('erro').hidden=!D.erro;$('erro').textContent=D.erro;
   const c=D.celular,lig=c.segundos!=null&&c.segundos<40;
   $('estado').textContent=(D.fila?'Tratando '+D.fila+(D.fila>1?' fotos':' foto'):D.pronto?'Pronto':'Preparando')+(lig?(c.faltam?', faltam '+c.faltam+' no celular':', celular ligado'):'')+(D.fotos.length?', '+D.fotos.length+(D.fotos.length>1?' fotos no dia':' foto no dia'):'');
@@ -129,13 +141,14 @@ function desenhar(){
   const r=D.fotos.filter(rever).length;$('conferir').hidden=!r;$('conferir').firstElementChild.textContent=r===1?'1 foto para conferir antes de cadastrar.':r+' fotos para conferir antes de cadastrar.';
   for(const n of marcadas)if(!D.fotos.some(f=>f.nome===n))marcadas.delete(n);
   barra();
-  $('vazio').hidden=!!(D.fotos.length||D.buracos.length);$('logo').hidden=!$('ligar').hidden;
-  const n=ordem+modo+JSON.stringify([D.fotos,D.buracos])+D.dia;if(n!==chave){chave=n;
+  const bur=D.buracos.filter(daCat),vis=V();
+  $('vazio').hidden=!!(vis.length||bur.length);$('nada').textContent=(cat==='T'?'Nenhuma foto neste dia.':'Nenhuma foto de '+CATS[cat][0].replace('Liv','liv')+' neste dia.')+' Elas aparecem aqui assim que o celular enviar.';$('logo').hidden=!$('ligar').hidden;
+  const n=ordem+modo+cat+JSON.stringify([D.fotos,D.buracos])+D.dia;if(n!==chave){chave=n;
     const foco=document.activeElement?.dataset?.n;
     // buracos seguidos viram um quadro só ("004 a 009")
-    const vagos=[];for(const f of [...D.buracos].sort((a,b)=>a.num-b.num)){const u=vagos[vagos.length-1];
+    const vagos=[];for(const f of bur.sort((a,b)=>a.num-b.num)){const u=vagos[vagos.length-1];
       if(u&&u.ate===f.num-1&&u.vazio===f.vazio&&!u.volta.length===!f.volta.length){u.ate=f.num;u.fim=f.nome;u.volta.push(...f.volta);}else vagos.push({...f,ate:f.num,volta:[...f.volta]});}
-    const tudo=[...D.fotos,...vagos].sort(cmp);
+    const tudo=[...vis,...vagos].sort(cmp);
     $('grade').replaceChildren(...tudo.map(f=>{const li=document.createElement('li');
       if(f.vazio){li.className='bur';const t=document.createElement('b');t.textContent=f.nome+(f.fim?' a '+f.fim:'');const s=document.createElement('span');s.textContent=!f.fim?f.vazio:f.vazio==='apagada'?'apagadas':'não chegaram';li.append(t,s);
         if(f.volta.length&&!modo){const r=document.createElement('button'),d=D.dia;r.textContent='Restaurar';r.onclick=()=>{r.disabled=true;restaurar(d,f.volta);};li.append(r);}
@@ -151,7 +164,7 @@ function desenhar(){
     if(foco)document.querySelector('#grade [data-n="'+foco+'"]')?.focus();
     if(aberta&&$('d').open)encher();}
 }
-const frase=f=>{if(rep(f))return 'Há duas fotos com o número '+String(f.num).padStart(3,'0')+'. Se for o mesmo livro, apague uma.';const t=f.duvidas.slice(0,2).join('. ');return t?t[0].toUpperCase()+t.slice(1)+'.':'Confira esta foto.';};
+const frase=f=>{if(rep(f))return 'Há duas fotos com o número '+f.base+'. Se for '+(f.cat==='L'?'o mesmo livro':'a mesma foto')+', apague uma.';const t=f.duvidas.slice(0,2).join('. ');return t?t[0].toUpperCase()+t.slice(1)+'.':'Confira esta foto.';};
 const atual=()=>D.fotos.find(f=>f.nome===aberta);
 function abrir(n){aberta=n;encher();if(!$('d').open)$('d').showModal();}
 function encher(){const f=atual();if(!f){$('d').close();return;}
@@ -163,7 +176,7 @@ function encher(){const f=atual();if(!f){$('d').close();return;}
   $('refaz').textContent='Para fotografar de novo, abra a foto '+f.nome+' no app do celular e toque em Refazer. O número continua o mesmo.';
   $('aok').textContent=rever(f)?'Está boa':'Fechar';for(const b of ['ain','agi'])$(b).disabled=emFila(f);
   const l=fila(),i=l.findIndex(x=>x.nome===aberta);$('ant').disabled=i<=0;$('prox').disabled=i<0||i>=l.length-1;}
-const fila=()=>soRever?D.fotos.filter(f=>rever(f)||f.nome===aberta):D.fotos;
+const fila=()=>soRever?D.fotos.filter(f=>rever(f)||f.nome===aberta):V();
 function ir(d){const l=fila(),i=l.findIndex(x=>x.nome===aberta)+d;if(l[i])abrir(l[i].nome);}
 async function acao(a,segue){const f=atual();if(!f)return;try{const l=fila(),i=l.findIndex(x=>x.nome===aberta),s=l[i+1]||(segue&&l[i-1]);
   await post('/acao?a='+a+'&'+q(f));if(segue){if(s)aberta=s.nome;else $('d').close();}await ler();if($('d').open)encher();}catch(e){$('aviso').hidden=false;$('aviso').textContent=e.message;}}
@@ -175,17 +188,19 @@ $('d').addEventListener('keydown',e=>{if(e.key==='ArrowLeft')ir(-1);if(e.key==='
 document.querySelectorAll('.lupa').forEach(l=>{const m=e=>{const r=l.getBoundingClientRect();document.querySelectorAll('.lupa img').forEach(i=>{i.style.setProperty('--x',(e.clientX-r.left)/r.width*100+'%');i.style.setProperty('--y',(e.clientY-r.top)/r.height*100+'%');});};
   l.onclick=e=>{m(e);const z=!l.classList.contains('z');document.querySelectorAll('.lupa').forEach(x=>x.classList.toggle('z',z));};l.onmousemove=m;});
 $('bconf').onclick=()=>{soRever=true;const f=D.fotos.find(rever);if(f)abrir(f.nome);};
-$('pasta').onclick=()=>post('/abrir?dia='+D.dia).catch(e=>{$('erro').hidden=false;$('erro').textContent=e.message;});
+$('pasta').onclick=()=>post('/abrir?dia='+D.dia+(cat==='T'?'':'&cat='+cat)).catch(e=>{$('erro').hidden=false;$('erro').textContent=e.message;});
 $('ordem').onchange=()=>{ordem=$('ordem').value;try{localStorage.ordem=ordem}catch(e){}if(D)desenhar();};
 $('bver').onclick=()=>{atualizando=Date.now()+90000;$('bver').disabled=true;post('/atualizar?o=aplicar').then(()=>recado('Atualizando. O painel volta sozinho em instantes.')).catch(e=>{atualizando=0;$('bver').disabled=false;recado(e.message);});};
 $('brec').onclick=()=>{const d=D.dia;perguntar('Recortar de novo as fotos do dia?','As fotos prontas de '+nomeDia(d).toLowerCase()+' serão trocadas pelas novas, com os mesmos números.','Recortar de novo',()=>post('/recortar-dia?dia='+d).then(ler).catch(e=>recado(e.message)));};
 $('bsel').onclick=()=>selecionar(true);$('cancela').onclick=()=>selecionar(false);$('pnao').onclick=()=>$('p').close();
-$('todas').onclick=()=>{const t=marcadas.size===D.fotos.length;marcadas.clear();if(!t)D.fotos.forEach(f=>marcadas.add(f.nome));document.querySelectorAll('.foto').forEach(b=>b.setAttribute('aria-pressed',!t));barra();};
+$('todas').onclick=()=>{const t=marcadas.size===V().length;marcadas.clear();if(!t)V().forEach(f=>marcadas.add(f.nome));document.querySelectorAll('.foto').forEach(b=>b.setAttribute('aria-pressed',!t));barra();};
 $('apaga').onclick=()=>{const d=D.dia,l=D.fotos.map(f=>f.nome).filter(n=>marcadas.has(n)).sort(),n=l.length,u=n===1;if(!n)return;
-  perguntar(n===D.fotos.length&&!u?'Apagar todas as '+n+' fotos do dia?':'Apagar '+fotos(n)+'?',(u?'A foto '+l[0]+' sai':n<=6?'As fotos '+l.slice(0,-1).join(', ')+' e '+l[n-1]+' saem':'Elas saem')+' do painel e da pasta de fotos prontas. As outras mantêm os números.','Apagar '+fotos(n),async()=>{
+  perguntar(n===V().length&&!u?'Apagar todas as '+n+' fotos '+(cat==='T'?'do dia?':'de '+CATS[cat][0]+' do dia?'):'Apagar '+fotos(n)+'?',(u?'A foto '+l[0]+' sai':n<=6?'As fotos '+l.slice(0,-1).join(', ')+' e '+l[n-1]+' saem':'Elas saem')+' do painel e da pasta de fotos prontas. As outras mantêm os números.','Apagar '+fotos(n),async()=>{
     try{const r=await post('/apagar?dia='+d+'&fotos='+l.join());selecionar(false);recado(fotos(r.n)+(r.n===1?' apagada.':' apagadas.'),'Desfazer',()=>restaurar(d,l));}catch(e){recado(e.message);}ler();});};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&modo&&!$('p').open)selecionar(false);});
 $('bligar').onclick=()=>{mostrar=$('ligar').hidden;desenhar();};
 $('dia').onchange=()=>{dia=$('dia').value===D.hoje?'':$('dia').value;if(!dia)dia=D.hoje;ler();};
+$('filtros').append(...Object.entries(CATS).map(([c,[t,i]])=>{const b=document.createElement('button');b.dataset.c=c;b.innerHTML=(i?'<svg viewBox="0 0 24 24" aria-hidden="true">'+i+'</svg>':'')+t+'<span></span>';
+  b.onclick=()=>{cat=c;marcadas.clear();if(D)desenhar();};return b;}));
 ler();setInterval(ler,2000);
 </script></body></html>

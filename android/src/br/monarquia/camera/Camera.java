@@ -51,16 +51,24 @@ import java.nio.ByteBuffer;
 import java.util.Arrays;
 import java.util.Date;
 
-/** Tela principal: um toque, um livro. */
+/** Tela principal: um toque, uma foto. Livro tem uma foto; CD, DVD e LP têm quantas quiser, até "Próximo item". */
 public class Camera extends Activity {
-    static final float[] ZOOMS = {1f, 1.5f, 2f};
+    static final String[] UM = {"Livro", "CD", "DVD", "LP"}, VARIOS = {"livros", "CDs", "DVDs", "LPs"};
+    static final int[] ICONES = {R.drawable.livro, R.drawable.cd, R.drawable.dvd, R.drawable.lp};
+    /** Fotos de costume de cada item; depois delas vem "Foto extra". */
+    static final String[][] COSTUME = {{}, {"capa", "verso", "aberto com o disco"}, {"capa", "verso", "aberto com os discos"}, {"capa", "verso", "lado A", "lado B"}};
     private Banco banco;
     private TextureView tela;
     private Moldura moldura;
-    private TextView numero, situacao, dica, sub;
+    private TextView numero, situacao, dica, agora, sub;
     private ImageView ultima;
     private View disparo;
-    private Button zoomBotao, cancelar;
+    private Button cancelar, proximo;
+    private final LinearLayout[] categorias = new LinearLayout[4];
+    private LinearLayout linha, base, grade, textos, recado;
+    private int cat;                           // categoria escolhida; volta para Livro quando o app é fechado
+    private int item;                          // item aberto (CD, DVD, LP); 0 = o próximo clique começa outro
+    private String diaItem = "";
     private final Handler ui = new Handler();
     private HandlerThread fio;
     private Handler cam;
@@ -75,12 +83,12 @@ public class Camera extends Activity {
     private boolean abrindo, visivel;
     private volatile boolean ocupado;
     private int tentativas;
-    private int zoom;
     private int refazer;
     private String diaRefazer;
     private volatile Date quando;
     private volatile int alvo;                 // número a refazer, fixado no instante do clique
-    private volatile String alvoDia;
+    private volatile String alvoDia, alvoDiaItem;
+    private volatile int alvoCat, alvoItem;
     private boolean pediuPermissao;
     private int menor;                        // quantas vezes a prévia precisou diminuir
     private OrientationEventListener giro;
@@ -91,7 +99,11 @@ public class Camera extends Activity {
         super.onCreate(b);
         banco = Banco.de(this);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-        zoom = Math.min(ZOOMS.length - 1, Math.max(0, banco.pref.getInt("zoom", 0)));
+        if (b != null) {                       // só o Android recriando a tela; app fechado começa em Livro
+            cat = b.getInt("cat");
+            item = b.getInt("item");
+            diaItem = b.getString("diaItem", "");
+        }
         montar();
         if (b == null) ler(getIntent());        // tela recriada pelo Android não repete o Refazer
         giro = new OrientationEventListener(this) {
@@ -101,6 +113,13 @@ public class Camera extends Activity {
             }
         };
         Envio.agendar(this, false);
+    }
+
+    @Override protected void onSaveInstanceState(Bundle b) {
+        super.onSaveInstanceState(b);
+        b.putInt("cat", cat);
+        b.putInt("item", item);
+        b.putString("diaItem", diaItem);
     }
 
     @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); setIntent(i); ler(i); }
@@ -120,21 +139,19 @@ public class Camera extends Activity {
 
         LinearLayout topo = new LinearLayout(this);
         topo.setGravity(Gravity.CENTER_VERTICAL);
-        topo.setPadding(Ui.dp(this, 16), Ui.dp(this, 6), Ui.dp(this, 16), Ui.dp(this, 6));
-        LinearLayout nums = new LinearLayout(this);
-        nums.setOrientation(LinearLayout.VERTICAL);
-        numero = Ui.texto(this, "", 40, Color.WHITE);
+        topo.setPadding(Ui.dp(this, 16), Ui.dp(this, 4), Ui.dp(this, 6), Ui.dp(this, 4));
+        numero = Ui.texto(this, "", 25, Color.WHITE);
         numero.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         numero.setIncludeFontPadding(false);
-        sub = Ui.texto(this, "", 13, Ui.FRACO);
-        nums.addView(numero);
-        nums.addView(sub);
-        topo.addView(nums, new LinearLayout.LayoutParams(0, -2, 1));
-        situacao = Ui.texto(this, "", 15, Ui.FRACO);
+        numero.setSingleLine();
+        topo.addView(numero);                  // o número nunca é cortado; o aviso ao lado ocupa o que sobra
+        situacao = Ui.texto(this, "", 14, Ui.FRACO);
         situacao.setGravity(Gravity.CENTER);
         situacao.setBackground(Ui.fundo(this, Ui.CINZA, 20));
-        situacao.setPadding(Ui.dp(this, 14), Ui.dp(this, 11), Ui.dp(this, 14), Ui.dp(this, 11));
-        situacao.setMaxWidth(Ui.dp(this, 220));
+        situacao.setPadding(Ui.dp(this, 12), Ui.dp(this, 4), Ui.dp(this, 12), Ui.dp(this, 4));
+        situacao.setMinHeight(Ui.dp(this, 44));
+        situacao.setMaxWidth(Ui.dp(this, 170));
+        situacao.setMaxLines(3);
         situacao.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
                 if (banco.pref.getString("chave", "").length() == 0) Ui.ligar(Camera.this, new Runnable() { public void run() { enviar(); } });
@@ -142,7 +159,16 @@ public class Camera extends Activity {
                 else { enviar(); opcoes(); }
             }
         });
-        topo.addView(situacao);
+        FrameLayout resto = new FrameLayout(this);
+        resto.setPadding(Ui.dp(this, 10), 0, 0, 0);
+        resto.addView(situacao, new FrameLayout.LayoutParams(-2, -2, Gravity.END | Gravity.CENTER_VERTICAL));
+        topo.addView(resto, new LinearLayout.LayoutParams(0, -2, 1));
+        ImageView ajustes = new ImageView(this);
+        ajustes.setImageResource(R.drawable.ajustes);
+        ajustes.setScaleType(ImageView.ScaleType.CENTER);
+        ajustes.setContentDescription("Ajustes");
+        ajustes.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { ajustes(); } });
+        topo.addView(ajustes, new LinearLayout.LayoutParams(Ui.dp(this, 48), Ui.dp(this, 48)));
         raiz.addView(topo);
 
         final FrameLayout quadro = new FrameLayout(this) {
@@ -162,6 +188,17 @@ public class Camera extends Activity {
         dica.setPadding(Ui.dp(this, 14), Ui.dp(this, 8), Ui.dp(this, 14), Ui.dp(this, 8));
         dica.setVisibility(View.GONE);
         quadro.addView(dica, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));
+        recado = new LinearLayout(this);
+        recado.setGravity(Gravity.CENTER_VERTICAL);
+        recado.setBackground(Ui.fundo(this, Ui.CLARO, 10));
+        recado.setPadding(Ui.dp(this, 14), Ui.dp(this, 8), Ui.dp(this, 8), Ui.dp(this, 8));
+        recado.setVisibility(View.GONE);
+        recado.setClickable(true);             // o toque aqui não muda o foco da câmera
+        recado.addView(Ui.texto(this, "", 15, Ui.CINZA), new LinearLayout.LayoutParams(0, -2, 1));
+        recado.addView(Ui.botao(this, "Voltar", Ui.CINZA));
+        FrameLayout.LayoutParams rp = new FrameLayout.LayoutParams(-1, -2, Gravity.TOP);
+        rp.setMargins(Ui.dp(this, 10), Ui.dp(this, 10), Ui.dp(this, 10), 0);
+        quadro.addView(recado, rp);
         FrameLayout meio = new FrameLayout(this);
         meio.addView(quadro, new FrameLayout.LayoutParams(-1, -1, Gravity.CENTER));
         ((FrameLayout.LayoutParams) quadro.getLayoutParams()).width = -2;
@@ -174,36 +211,53 @@ public class Camera extends Activity {
             }
         });
 
-        FrameLayout base = new FrameLayout(this);
-        base.setPadding(Ui.dp(this, 20), Ui.dp(this, 14), Ui.dp(this, 20), Ui.dp(this, 18));
+        // linha do item: última foto, o que falta e "Próximo item"
+        linha = new LinearLayout(this);
+        linha.setGravity(Gravity.CENTER_VERTICAL);
+        linha.setPadding(Ui.dp(this, 14), Ui.dp(this, 8), Ui.dp(this, 14), 0);
         ultima = new ImageView(this);
         ultima.setScaleType(ImageView.ScaleType.CENTER_CROP);
         ultima.setBackground(Ui.fundo(this, Ui.CINZA, 10));
         ultima.setClipToOutline(true);
         ultima.setContentDescription("Ver as fotos de hoje");
         ultima.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { startActivity(new Intent(Camera.this, Fotos.class)); } });
-        base.addView(ultima, new FrameLayout.LayoutParams(Ui.dp(this, 64), Ui.dp(this, 64), Gravity.START | Gravity.CENTER_VERTICAL));
+        textos = new LinearLayout(this);
+        textos.setOrientation(LinearLayout.VERTICAL);
+        textos.setPadding(Ui.dp(this, 12), 0, Ui.dp(this, 12), 0);
+        agora = Ui.texto(this, "", 15, Color.WHITE);
+        agora.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        sub = Ui.texto(this, "", 14, Ui.FRACO);
+        textos.addView(agora);
+        textos.addView(sub);
+        proximo = Ui.botao(this, "Próximo item", Ui.CINZA);
+        proximo.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { proximoItem(); } });
+        cancelar = Ui.botao(this, "Cancelar", Ui.CINZA);
+        cancelar.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { refazer = 0; atualizar(); } });
+        raiz.addView(linha);
+
+        // embaixo: as quatro categorias e o botão de foto, com distância entre eles
+        base = new LinearLayout(this);
+        base.setGravity(Gravity.CENTER_VERTICAL);
+        base.setPadding(Ui.dp(this, 14), Ui.dp(this, 12), Ui.dp(this, 14), Ui.dp(this, 16));
+        grade = new LinearLayout(this);
+        grade.setOrientation(LinearLayout.VERTICAL);
+        for (int f = 0; f < 2; f++) {
+            LinearLayout fila = new LinearLayout(this);
+            for (int k = f * 2; k < f * 2 + 2; k++) {
+                LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, Ui.dp(this, 54), 1);
+                if (k % 2 == 1) p.leftMargin = Ui.dp(this, 8);
+                fila.addView(categorias[k] = categoria(k), p);
+            }
+            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2);
+            if (f == 1) p.topMargin = Ui.dp(this, 8);
+            grade.addView(fila, p);
+        }
         disparo = new Disparo();
         disparo.setContentDescription("Fotografar");
         disparo.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { fotografar(); } });
-        base.addView(disparo, new FrameLayout.LayoutParams(Ui.dp(this, 84), Ui.dp(this, 84), Gravity.CENTER));
-        zoomBotao = Ui.botao(this, "", Ui.CINZA);
-        zoomBotao.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) {
-                zoom = (zoom + 1) % ZOOMS.length;
-                banco.pref.edit().putInt("zoom", zoom).apply();
-                rotuloZoom();
-                repetir();
-            }
-        });
-        base.addView(zoomBotao, new FrameLayout.LayoutParams(Ui.dp(this, 72), Ui.dp(this, 52), Gravity.END | Gravity.CENTER_VERTICAL));
-        cancelar = Ui.botao(this, "Cancelar", Ui.CINZA);
-        cancelar.setVisibility(View.GONE);
-        cancelar.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { refazer = 0; atualizar(); } });
-        base.addView(cancelar, new FrameLayout.LayoutParams(-2, Ui.dp(this, 52), Gravity.END | Gravity.CENTER_VERTICAL));
         raiz.addView(base);
+        arrumarLado();
         setContentView(raiz);
-        rotuloZoom();
         tela.setSurfaceTextureListener(new TextureView.SurfaceTextureListener() {
             public void onSurfaceTextureAvailable(SurfaceTexture s, int w, int h) { abrir(); }
             public void onSurfaceTextureSizeChanged(SurfaceTexture s, int w, int h) { }
@@ -212,17 +266,133 @@ public class Camera extends Activity {
         });
     }
 
-    private void rotuloZoom() { zoomBotao.setText((ZOOMS[zoom] + "x").replace(".0", "").replace('.', ',')); }
+    private LinearLayout categoria(final int k) {
+        LinearLayout b = new LinearLayout(this);
+        b.setGravity(Gravity.CENTER_VERTICAL);
+        b.setPadding(Ui.dp(this, 10), 0, Ui.dp(this, 2), 0);
+        ImageView i = new ImageView(this);
+        i.setImageResource(ICONES[k]);
+        b.addView(i, new LinearLayout.LayoutParams(Ui.dp(this, 26), Ui.dp(this, 26)));
+        TextView t = Ui.texto(this, UM[k], 16, Ui.CLARO);
+        t.setSingleLine();
+        t.setPadding(Ui.dp(this, 7), 0, 0, 0);
+        b.addView(t);
+        b.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { trocar(k); } });
+        return b;
+    }
+
+    /** Botão de foto do lado que a pessoa escolheu; o resto se espelha. */
+    private void arrumarLado() {
+        boolean e = banco.pref.getBoolean("esquerda", false);
+        int foto = Ui.dp(this, 88), longe = Ui.dp(this, getResources().getConfiguration().screenWidthDp < 350 ? 18 : 28);
+        LinearLayout.LayoutParams g = new LinearLayout.LayoutParams(0, -2, 1), d = new LinearLayout.LayoutParams(foto, foto);
+        if (e) d.rightMargin = longe; else d.leftMargin = longe;
+        base.removeAllViews();
+        base.addView(e ? disparo : grade, e ? d : g);
+        base.addView(e ? grade : disparo, e ? g : d);
+        linha.removeAllViews();
+        LinearLayout.LayoutParams u = new LinearLayout.LayoutParams(Ui.dp(this, 56), Ui.dp(this, 56)), x = new LinearLayout.LayoutParams(0, -2, 1);
+        if (!e) { linha.addView(ultima, u); linha.addView(textos, x); }
+        linha.addView(proximo);
+        linha.addView(cancelar);
+        if (e) { linha.addView(textos, x); linha.addView(ultima, u); }
+        agora.setGravity(e ? Gravity.END : Gravity.START);
+        sub.setGravity(e ? Gravity.END : Gravity.START);
+    }
+
+    private void ajustes() {
+        new AlertDialog.Builder(this).setTitle("Botão de foto")
+                .setSingleChoiceItems(new String[]{"À direita", "À esquerda"}, banco.pref.getBoolean("esquerda", false) ? 1 : 0, new DialogInterface.OnClickListener() {
+                    public void onClick(DialogInterface d, int w) {
+                        banco.pref.edit().putBoolean("esquerda", w == 1).apply();
+                        arrumarLado();
+                        d.dismiss();
+                    }
+                }).setNegativeButton("Fechar", null).show();
+    }
+
+    // ------------ categorias e itens ------------
+    /** O item que recebe a próxima foto. */
+    private int itemAtual(String hoje) { return aberto(hoje) ? item : banco.proximo(hoje, cat); }
+
+    private boolean aberto(String hoje) { return cat != Banco.LIVRO && item > 0 && hoje.equals(diaItem); }
+
+    private String fotos(int n) { return n + (n == 1 ? " foto" : " fotos"); }
+
+    private void trocar(final int k) {
+        if (k == cat || ocupado || refazer > 0) return;
+        String hoje = Banco.hoje();
+        int n = aberto(hoje) ? banco.fotosDoItem(hoje, cat, item) : 0;
+        AlertDialog.Builder b = new AlertDialog.Builder(this).setTitle("Você irá fotografar " + VARIOS[k] + "?")
+                .setPositiveButton("Sim", new DialogInterface.OnClickListener() {
+                    public void onClick(DialogInterface d, int w) {
+                        if (ocupado) return;
+                        cat = k;
+                        item = 0;
+                        recado.setVisibility(View.GONE);
+                        atualizar();
+                    }
+                }).setNegativeButton("Cancelar", null);
+        if (n > 0) b.setMessage("O " + Banco.nome(Banco.codigo(cat, item, 0)) + " fica terminado com " + fotos(n) + ".");
+        b.show();
+    }
+
+    private void proximoItem() {
+        String hoje = Banco.hoje();
+        if (ocupado || !aberto(hoje)) return;
+        final int antes = item;
+        final String dia = diaItem;
+        String nome = Banco.nome(Banco.codigo(cat, item, 0));
+        int n = banco.fotosDoItem(hoje, cat, item);
+        item = 0;
+        atualizar();
+        ((TextView) recado.getChildAt(0)).setText(nome + " terminado com " + fotos(n) + ". Agora é o " + Banco.nome(Banco.codigo(cat, itemAtual(hoje), 0)) + ".");
+        recado.getChildAt(1).setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) {
+                recado.setVisibility(View.GONE);
+                if (ocupado || item > 0) return;
+                item = antes;
+                diaItem = dia;
+                atualizar();
+            }
+        });
+        recado.setVisibility(View.VISIBLE);
+        ui.removeCallbacks(some);
+        ui.postDelayed(some, 8000);
+    }
+
+    private final Runnable some = new Runnable() { public void run() { recado.setVisibility(View.GONE); } };
 
     private void atualizar() {
         if (numero == null) return;
         String hoje = Banco.hoje();
-        numero.setText(String.format("%03d", refazer > 0 ? refazer : banco.proximo(hoje)));
-        int tiradas = banco.contar("dia=? AND estado<2", hoje), noPc = banco.contar("dia=? AND estado=1", hoje);
-        sub.setText(refazer > 0 ? "Refazendo esta foto" : "Hoje: " + tiradas + (tiradas == 1 ? " tirada, " : " tiradas, ") + noPc + " no PC");
-        numero.setTextColor(refazer > 0 ? Ui.AMARELO : Color.WHITE);
-        cancelar.setVisibility(refazer > 0 ? View.VISIBLE : View.GONE);
-        zoomBotao.setVisibility(refazer > 0 ? View.GONE : View.VISIBLE);
+        boolean refaz = refazer > 0, varias = cat != Banco.LIVRO;
+        int it = itemAtual(hoje), letra = varias ? aberto(hoje) ? banco.proximaLetra(hoje, cat, it) : 1 : 0, n1 = banco.itens(hoje, cat);
+        numero.setText(Banco.nome(refaz ? refazer : Banco.codigo(cat, it, Math.min(letra, Banco.LETRAS))));
+        numero.setTextColor(refaz ? Ui.AMARELO : Color.WHITE);
+        String[] costume = COSTUME[cat];
+        agora.setText(refaz ? "Refazendo esta foto" : !varias ? "Uma foto por livro" : letra <= costume.length ? "Agora: " + costume[letra - 1] : "Foto extra");
+        sub.setText("Hoje: " + n1 + " " + (n1 == 1 ? varias ? UM[cat] : "livro" : VARIOS[cat]));
+        cancelar.setVisibility(refaz ? View.VISIBLE : View.GONE);
+        proximo.setVisibility(varias && !refaz ? View.VISIBLE : View.GONE);
+        proximo.setEnabled(aberto(hoje));
+        proximo.setAlpha(aberto(hoje) ? 1 : .45f);
+        boolean cheio = varias && letra > costume.length;
+        if (proximo.getTag() == null || cheio != (Boolean) proximo.getTag()) { proximo.setTag(cheio); proximo.setBackground(Ui.fundo(this, cheio ? Ui.VERMELHO : Ui.CINZA, 10)); }
+        for (int k = 0; k < categorias.length; k++) {
+            boolean esta = k == cat;
+            LinearLayout b = categorias[k];
+            b.setAlpha(refaz && !esta ? .35f : 1);
+            if (b.getTag() != null && esta == (Boolean) b.getTag()) continue;
+            b.setTag(esta);
+            b.setSelected(esta);
+            b.setContentDescription(UM[k] + (esta ? ", escolhido" : ""));
+            b.setBackground(Ui.fundo(this, esta ? Color.WHITE : Ui.CINZA, 10));
+            ((ImageView) b.getChildAt(0)).setColorFilter(esta ? Color.BLACK : Ui.CLARO);
+            TextView t = (TextView) b.getChildAt(1);
+            t.setTextColor(esta ? Color.BLACK : Ui.CLARO);
+            t.setTypeface(esta ? android.graphics.Typeface.DEFAULT_BOLD : android.graphics.Typeface.DEFAULT);
+        }
         boolean n = Envio.situacao == Envio.LIGADO && banco.esperando() == 0 && temNova();
         situacao.setText(n ? "Atualizar o app" : Ui.situacao(this));
         situacao.setTextColor(n ? Ui.AMARELO : Ui.cor(this));
@@ -414,10 +584,7 @@ public class Camera extends Activity {
 
     private Rect recorte() {
         Rect r = dados.get(CameraCharacteristics.SENSOR_INFO_ACTIVE_ARRAY_SIZE);
-        Float max = dados.get(CameraCharacteristics.SCALER_AVAILABLE_MAX_DIGITAL_ZOOM);
-        float z = Math.min(ZOOMS[zoom], max == null ? 1 : max);
-        int w = Math.round(r.width() / z), h = Math.round(r.height() / z), x = (r.width() - w) / 2, y = (r.height() - h) / 2;
-        return new Rect(x, y, x + w, y + h);
+        return new Rect(0, 0, r.width(), r.height());
     }
 
     private void ajustar(CaptureRequest.Builder q) {
@@ -480,11 +647,20 @@ public class Camera extends Activity {
             Ui.aviso(this, "O celular está sem espaço. Ligue o PC para enviar as fotos ou libere memória.");
             return;
         }
+        String hoje = Banco.hoje();
+        if (refazer == 0 && aberto(hoje) && banco.proximaLetra(hoje, cat, item) > Banco.LETRAS) {
+            Ui.aviso(this, "Este item já tem " + Banco.LETRAS + " fotos. Toque em Próximo item.");
+            return;
+        }
+        recado.setVisibility(View.GONE);
         ocupado = true;
         salvando = new java.util.concurrent.CountDownLatch(1);
         quando = new Date();
         alvo = refazer;
         alvoDia = diaRefazer;
+        alvoCat = cat;
+        alvoItem = item;
+        alvoDiaItem = diaItem;
         disparo.setAlpha(.35f);
         final int id = ++pedido;
         // se nada chegar em 9 s, destrava e avisa
@@ -592,17 +768,19 @@ public class Camera extends Activity {
             String erro = null;
             try {
                 if (jpeg == null || jpeg.length < 10000) throw new java.io.IOException("vazia");
-                f = banco.guardar(jpeg, quando, alvo, alvoDia);
+                f = banco.guardar(jpeg, quando, alvo, alvoDia, alvoCat, alvoItem, alvoDiaItem);
             } catch (Exception e) { erro = "" + e.getMessage(); }
             java.util.concurrent.CountDownLatch t = salvando;
             if (t != null) t.countDown();
             final boolean ok = f != null;
+            final Banco.Foto nova = f;
             final Bitmap m = ok ? Ui.mini(banco.arquivo(f), 200) : null;
             ui.post(new Runnable() {
                 public void run() {
                     if (!ok) { falhou(); return; }
                     pedido++;
                     ocupado = false;
+                    if (alvo == 0) { item = Banco.item(nova.num); diaItem = nova.dia; }
                     refazer = 0;
                     disparo.setAlpha(1);
                     vibrar(new long[]{0, 45});
@@ -634,7 +812,7 @@ public class Camera extends Activity {
     @Override public void onRequestPermissionsResult(int c, String[] p, int[] r) {
         if (r.length > 0 && r[0] == PackageManager.PERMISSION_GRANTED) { abrir(); return; }
         if (r.length == 0) { pediuPermissao = false; return; }
-        new AlertDialog.Builder(this).setTitle("Preciso da câmera").setMessage("Sem essa permissão o app não consegue fotografar os livros.")
+        new AlertDialog.Builder(this).setTitle("Preciso da câmera").setMessage("Sem essa permissão o app não consegue fotografar.")
                 .setPositiveButton("Permitir", new DialogInterface.OnClickListener() {
                     public void onClick(DialogInterface d, int w) {
                         if (shouldShowRequestPermissionRationale(Manifest.permission.CAMERA)) requestPermissions(new String[]{Manifest.permission.CAMERA}, 1);

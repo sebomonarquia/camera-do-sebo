@@ -494,10 +494,10 @@ class Tratador:
 
     # ---------- montagem ----------
     @staticmethod
-    def montar(a, m, sombra):
+    def montar(a, m, sombra, margem=MARGEM):
         ys, xs = np.where(m > 127)
         x0, x1, y0, y1 = xs.min(), xs.max() + 1, ys.min(), ys.max() + 1
-        util = LADO - 2 * MARGEM
+        util = LADO - 2 * margem
         s = util / max(x1 - x0, y1 - y0)
         tx = LADO / 2 - s * (x0 + x1) / 2
         ty = LADO / 2 - s * (y0 + y1) / 2
@@ -539,7 +539,7 @@ class Tratador:
         out = np.clip(L * al + fundo * (1 - al), 0, 255)
         return np.round(out).astype(np.uint8), A
 
-    def tratar(self, dados):
+    def tratar(self, dados, margem=MARGEM):
         """Devolve (jpeg_bytes, duvidas)."""
         a = abrir(dados)
         m, duvidas = self.mascara(a)
@@ -551,7 +551,7 @@ class Tratador:
         b, aviso = self.cor(a, m)
         if aviso:
             duvidas.append(aviso)
-        pronta, A = self.montar(b, m, self.clara)
+        pronta, A = self.montar(b, m, self.clara, margem)
         try:
             pronta = filtro.aplicar(pronta, A)      # só depois de tudo pronto; se falhar, vale a foto sem filtro
         except Exception:

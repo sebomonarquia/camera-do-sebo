@@ -14,6 +14,6 @@ print('enviadas',sum(manda(n) for n in range(1,21)),'em %.1fs'%(time.time()-t));
 print('resto',sum(manda(n) for n in range(15,31)))
 while json.loads(get('/dados'))['fila']:time.sleep(2)
 d=json.loads(get('/dados'));print(len(d['fotos']),'fotos, buracos',d['buracos'],'total %.0fs'%(time.time()-t))
-print('cada numero com o livro certo:',all(hashlib.sha256(open(f'{P}/f/Fotos originais/{D}/{n:03d}.jpg','rb').read()).digest()==hashlib.sha256(R[n%7]).digest() for n in range(1,31)))
+print('cada numero com o livro certo:',all(hashlib.sha256(open(f'{P}/f/Fotos originais/{D}/Livros/L{n:03d}.jpg','rb').read()).digest()==hashlib.sha256(R[n%7]).digest() for n in range(1,31)))
 import cv2,sys,numpy as np;sys.path.insert(0,'/home/claude/sebo/programa');import tratamento as T;tr=T.Tratador('/home/claude/sebo/programa/modelos');ref={i:cv2.imdecode(np.frombuffer(tr.tratar(R[i])[0],'u1'),0) for i in range(7)}
-print('prontas certas:',all(cv2.absdiff(cv2.imread(f'{P}/f/Fotos prontas/{D}/{n:03d}.jpg',0),ref[n%7]).mean()<2 for n in range(1,31)));p.kill()
+print('prontas certas:',all(cv2.absdiff(cv2.imread(f'{P}/f/Fotos prontas/{D}/Livros/L{n:03d}.jpg',0),ref[n%7]).mean()<2 for n in range(1,31)));p.kill()

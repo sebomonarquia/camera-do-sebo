@@ -17,7 +17,7 @@ def pronto():
     d=dados()
     if d['pronto'] and not d['fila']:return d
     time.sleep(.5)
-pasta=lambda:sorted(os.listdir(f'{P}/f/Fotos prontas/{D}'))
+pasta=lambda:sorted(os.listdir(f'{P}/f/Fotos prontas/{D}/Livros'))
 try:
   pronto()
   with PW() as w:
@@ -26,16 +26,16 @@ try:
     g.goto('http://localhost:8790/');g.wait_for_selector('.foto img');g.wait_for_timeout(1500);g.screenshot(path='/tmp/n1.png')
     v=json.load(open(S+'/programa/versao.json'))['versao']
     ok('Versão '+v+' embaixo do nome',g.inner_text('#ver')=='Versão '+v);ok('sem Procurar atualização',g.get_by_text('Procurar').count()==0 and not g.is_visible('#bver'))
-    ok('resumo: '+g.inner_text('#estado'),'8 fotos no dia' in g.inner_text('#estado'));ok('buraco 008 a 009 num quadro só, sem Restaurar','008 a 009' in g.inner_text('.bur') and g.locator('.bur button').count()==0)
+    ok('resumo: '+g.inner_text('#estado'),'8 fotos no dia' in g.inner_text('#estado'));ok('buraco 008 a 009 num quadro só, sem Restaurar','L008 a L009' in g.inner_text('.bur') and g.locator('.bur button').count()==0)
     g.evaluate('window.scrollTo(0,300)');g.wait_for_timeout(200);ok('cabeçalho fixo ao rolar',g.evaluate("document.querySelector('header').getBoundingClientRect().top")==0);g.evaluate('window.scrollTo(0,0)')
-    g.click('[data-n="001"]');ok('clique normal abre a foto grande',g.evaluate("$('d').open"));g.click('#fecha')
+    g.click('[data-n="L001"]');ok('clique normal abre a foto grande',g.evaluate("$('d').open"));g.click('#fecha')
     g.click('#bsel')
-    for n in('004','005','006'):g.click(f'[data-n="{n}"]')
-    g.hover('[data-n="002"]');g.wait_for_timeout(5000);g.screenshot(path='/tmp/n2.png')
-    ok('seleção sobrevive às atualizações da tela',g.inner_text('#conta')=='3 de 8 selecionadas' and g.locator('[aria-pressed=true]').count()==3)
-    ok('caixinha só aparece com o mouse em cima ou marcada',[g.evaluate(f"getComputedStyle(document.querySelector('[data-n=\"{n}\"] .cx')).opacity") for n in('002','003','004')]==['1','0','1'])
+    for n in('004','005','006'):g.click(f'[data-n="L{n}"]')
+    g.hover('[data-n="L002"]');g.wait_for_timeout(5000);g.screenshot(path='/tmp/n2.png')
+    ok('seleção sobrevive às atualizações da tela',g.inner_text('#conta')=='3 de 8 selecionadas' and g.locator('.foto[aria-pressed=true]').count()==3)
+    ok('caixinha só aparece com o mouse em cima ou marcada',[g.evaluate(f"getComputedStyle(document.querySelector('[data-n=\"L{n}\"] .cx')).opacity") for n in('002','003','004')]==['1','0','1'])
     g.click('#apaga');g.wait_for_timeout(300);g.screenshot(path='/tmp/n3.png');g.click('#pnao');ok('Cancelar na pergunta não apaga',len(pasta())==8 and g.inner_text('#conta')=='3 de 8 selecionadas')
-    g.click('#apaga');g.click('#psim');g.wait_for_timeout(1500);g.screenshot(path='/tmp/n4.png');ok('apagou 004 a 006',pasta()==[f'{n:03d}.jpg' for n in(1,2,3,7,10)] and '004 a 006' in g.locator('#grade').inner_text())
+    g.click('#apaga');g.click('#psim');g.wait_for_timeout(1500);g.screenshot(path='/tmp/n4.png');ok('apagou 004 a 006',pasta()==[f'L{n:03d}.jpg' for n in(1,2,3,7,10)] and 'L004 a L006' in g.locator('#grade').inner_text())
     g.click('#recado button');g.wait_for_timeout(500);pronto();g.wait_for_timeout(2500);ok('Desfazer trouxe as três de volta',len(pasta())==8 and g.locator('.foto').count()==8)
     g.click('#bsel');g.click('#todas');ok('Selecionar todas',g.inner_text('#conta')=='8 de 8 selecionadas');g.click('#todas');ok('clicar de novo desmarca',g.inner_text('#conta').startswith('Clique'))
     g.click('#todas');B=Acervo(P+'/f',P+'/d2');B.db.close()

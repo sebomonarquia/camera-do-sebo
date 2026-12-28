@@ -65,7 +65,10 @@ class Envio {
             String hoje = Banco.hoje();
             int ultimo = r.oi(pc.endereco, chave, hoje, b.esperando());
             if (ultimo < 0) { b.pref.edit().remove("chave").apply(); estado(SEM_CODIGO); return true; }
-            if (ultimo > b.pref.getInt("ultimo_" + hoje, 0)) b.pref.edit().putInt("ultimo_" + hoje, ultimo).apply();
+            for (int i = 0; i < r.ultimos.length; i++) {
+                String k = Banco.chaveUltimo(i, hoje);
+                if (r.ultimos[i] > b.pref.getInt(k, 0)) b.pref.edit().putInt(k, r.ultimos[i]).apply();
+            }
             if (r.apk != b.pref.getInt("apk", 0)) { b.pref.edit().putInt("apk", r.apk).apply(); mudou++; }
             estado(LIGADO);
             boolean tudo = true;
