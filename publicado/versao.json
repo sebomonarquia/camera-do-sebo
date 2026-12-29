@@ -1,14 +1,14 @@
 {
- "n": 7,
- "versao": "1.6",
- "texto": "Ao bipar na consulta de preço, o ISBN vai também para o cadastro do SGI e a pesquisa é feita sozinha. Nada é gravado: conferir, pôr o preço e gravar continuam com você. As fotos não mudam.",
+ "n": 8,
+ "versao": "1.7",
+ "texto": "Agora o celular fotografa livros, CDs, DVDs e LPs. Cada tipo tem numeração e pasta próprias, e um recorte treinado para ele. O recorte dos livros também melhorou, com menos sombra e menos sobra de plástico. Atualize também o app do celular.",
  "arquivos": {
   "acervo.py": {
-   "sha": "aef99f944f76ed6723e90acd95cdf498c7413e4e010e973b07db05c36003ec2c",
-   "tam": 14095
+   "sha": "307659d03cec4fe9ffd62459d960a984673d44e324b2575c42372b165280f99a",
+   "tam": 17877
   },
   "apk.json": {
-   "sha": "50ad663c1d6880e68fa5183218a9f95cd36a48afc20d3e70cdcb01cc573595ba",
+   "sha": "135ff1a493b143c14ef2faebb14e2282ec88e1a97e4efdbb52c498b56933cacd",
    "tam": 26
   },
   "atualizar.py": {
@@ -16,8 +16,20 @@
    "tam": 6507
   },
   "camera-do-sebo.apk": {
-   "sha": "ede0226a8e7ec9ff1ae05ff55cbcd62d6ddbdc2a334f847ab375c23104b1a18c",
-   "tam": 266950
+   "sha": "9a8be16c1140d1799f62eee4865fb59b3f28c01c0c9a8e52cf4ddce4ceef04de",
+   "tam": 279572
+  },
+  "capa.py": {
+   "sha": "58b1771bff35108d8bf8da1e08c67cb59f12f59b9348269a99a434b91c51c857",
+   "tam": 3034
+  },
+  "cd.py": {
+   "sha": "210d4556b4db224bb5a43efdf619b1b71f645e0bb517d0dc57f854b860aac312",
+   "tam": 12283
+  },
+  "dvd.py": {
+   "sha": "52d63344fc0532f0d2dad018264e1d3dbcb6c91572d53aed7411d441d0b7c332",
+   "tam": 3535
   },
   "filtro.py": {
    "sha": "e6166c897f4ad5aca8a14185ba6ce8a7a52206d2d461a1d076231570796bb688",
@@ -31,16 +43,44 @@
    "sha": "6cf2c8d8f5163c5bb78c335dfc9805639dc3b1e36fc2e0c9b7a2982cdce22a86",
    "tam": 3300
   },
+  "lp.py": {
+   "sha": "8e4dc6f7b7e3e8e099ae44349eaf98036625e441eabc847a451a246d7e90d2cd",
+   "tam": 11572
+  },
   "modelos/LICENCA-U2Net.txt": {
    "sha": "73c28c917e8d7f56a2ba9f9a3106d06496027cd6c9975cedcd3bdeac631ff04c",
    "tam": 11534
   },
   "modelos/borda.onnx": {
-   "sha": "65e922232924d53f18bf25894b2384765b8407399e07c4c4f1015a88bb8ffc91",
+   "sha": "41ebe3209f0e2dad1dcab91ade18d2d1da5271ec460de31b23787098532f4537",
    "tam": 1238318
   },
+  "modelos/cd-borda.onnx": {
+   "sha": "52c3d24800f0f7d345e5e02a702f0464fe9558da2bc1780d23a79898a04b3cfa",
+   "tam": 1238318
+  },
+  "modelos/cd-inteiro.onnx": {
+   "sha": "d8be30edc231ac2e7d828e3cdf39a63854474d622cacd90ed33d4a6d36f056f5",
+   "tam": 4633284
+  },
+  "modelos/dvd-borda.onnx": {
+   "sha": "41ebe3209f0e2dad1dcab91ade18d2d1da5271ec460de31b23787098532f4537",
+   "tam": 1238318
+  },
+  "modelos/dvd-inteiro.onnx": {
+   "sha": "54164cb363422e796f9676a87347e1e671469c1e61fdddbd82c9ac2cfb723ba7",
+   "tam": 4633284
+  },
   "modelos/livro.onnx": {
-   "sha": "6702019c2fb2c2572ee909d32a6faecb6e91ecde720cbdaaccf75c98d96b8b32",
+   "sha": "53d15df5bf2fe60894b43f0787a67872de85d083229ada1e4b4c0bde9f8e538a",
+   "tam": 4633284
+  },
+  "modelos/lp-borda.onnx": {
+   "sha": "41ebe3209f0e2dad1dcab91ade18d2d1da5271ec460de31b23787098532f4537",
+   "tam": 1238318
+  },
+  "modelos/lp-inteiro.onnx": {
+   "sha": "473262e6b3aa9bb9242be9ad42bf7be0c147838095e8e736b1601822a919ecb3",
    "tam": 4633284
   },
   "paginas/celular.html": {
@@ -68,23 +108,23 @@
    "tam": 13614
   },
   "paginas/painel.html": {
-   "sha": "a55e29565a0cdbed28f77b68d09b9da5c1bf4ae345ff9687a2c351e2e71ff627",
-   "tam": 21085
+   "sha": "338140a7adedcf7cafc281dde98b0fb97a455fca9794274395bb7bf4b8088135",
+   "tam": 23390
   },
   "programa.py": {
-   "sha": "ed7e227a7fe541279814f565cf66d698c81679e174123bdfe82c58cc8dca84df",
-   "tam": 25399
+   "sha": "219c302339070c5a7614877ca3f8dd65cd1245df09a3f16dd3465e516f3e4807",
+   "tam": 25940
   },
   "sgi.py": {
    "sha": "b6c863e4980a81a9975a35beb9fae7d37258016266892acf5f3414e5f952bf18",
    "tam": 11634
   },
   "tratamento.py": {
-   "sha": "adcadec781bceb8c8519b6226f188066d6034151dc7a1a0e3fa307b2b4180344",
-   "tam": 27082
+   "sha": "ea718872bbb6207efade237def135311c8f11c4de42db26480c3118cae806f4f",
+   "tam": 27980
   },
   "versao.json": {
-   "sha": "8bd957ef937fd203e1e6f5a4cb00fdf022c698c71d0a1c652860e273498d35b6",
+   "sha": "535e69640dc7dc4fa15fdcaae1450ffd65c17169e959ed1b88fa78998b1d99cd",
    "tam": 25
   }
  }

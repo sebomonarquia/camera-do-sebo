@@ -102,8 +102,13 @@ def meu_ip():
 # ---------------- trabalho em segundo plano ----------------
 def trabalhar(ac, estado):
     try:
+        import capa
+        import dvd
+        import lp
         import tratamento
-        tr = tratamento.Tratador(os.path.join(AQUI, "modelos"))
+        pasta = os.path.join(AQUI, "modelos")
+        # um detector por categoria: cada um só conhece o que foi ensinado a recortar
+        tr = {"L": tratamento.Tratador(pasta), "CD": capa.TratadorCD(pasta), "DVD": dvd.TratadorDVD(pasta), "LP": lp.TratadorLP(pasta)}
     except Exception:
         log.exception("tratamento não carregou")
         estado["erro"] = "O tratamento de fotos não iniciou. Reinicie o PC; se continuar, instale de novo."
@@ -152,7 +157,7 @@ def uma_foto(ac, tr, tratamento):
             cat, _, letra = partes(f["num"])
             try:
                 # capa e verso de CD e LP vão até a beirada da foto; o resto tem o respiro branco dos livros
-                jpeg, duv = tr.tratar(dados, 0 if cat in ("CD", "LP") and letra <= 2 else tratamento.MARGEM)
+                jpeg, duv = tr[cat].tratar(dados, 0 if cat in ("CD", "LP") and letra <= 2 else tratamento.MARGEM)
                 est = "duvida" if duv else "pronta"
             except tratamento.FotoInvalida as e:
                 duv, est = [str(e)], "duvida"

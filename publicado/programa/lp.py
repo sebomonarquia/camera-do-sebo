@@ -1,0 +1,261 @@
+"""Recorte de LPs: capas (dentro ou fora do plástico), discos e capas duplas abertas.
+
+Mesmo tratamento dos livros (luz, cor, filtro e montagem), com duas redes próprias, treinadas com LPs.
+A mais: disco vira elipse perfeita e a capa quadrada é endireitada, para preencher a foto inteira.
+Nada aqui muda o recorte dos livros.
+"""
+import logging
+import os
+
+import cv2
+import numpy as np
+import onnxruntime as ort
+
+import tratamento as T
+
+FOLGA = .0022        # quanto a beirada da capa passa do quadrado, para não sobrar fio branco
+
+
+# ---------- disco ----------
+def _dist(c, e):
+    cx, cy, a, b, g = e
+    q = (c - [cx, cy]) @ np.array([[np.cos(g), -np.sin(g)], [np.sin(g), np.cos(g)]])
+    r = np.hypot(q[:, 0] / a, q[:, 1] / b)
+    return (r - 1) * np.linalg.norm(q, axis=1) / np.maximum(r, 1e-6)
+
+
+def _ajuste(p, corte, minimo):
+    """Elipse que passa pelos pontos, ignorando os que fogem."""
+    e, todos = None, p
+    for _ in range(5):
+        if len(p) < 60:
+            return None
+        (cx, cy), (a, b), g = cv2.fitEllipseDirect(p[:, None].astype(np.float32))
+        if not min(a, b) > 20 or max(a, b) > 1.6 * min(a, b):
+            return None
+        e = cx, cy, a / 2, b / 2, np.deg2rad(g)
+        d = np.abs(_dist(todos, e))
+        p = todos[d < max(minimo, np.percentile(d, corte))]
+    return e
+
+
+def _pontos(e, n=1080):
+    cx, cy, a, b, g = e
+    t = np.linspace(0, 2 * np.pi, n, endpoint=False)
+    x, y, nx, ny = a * np.cos(t), b * np.sin(t), np.cos(t) / a, np.sin(t) / b
+    s = np.hypot(nx, ny)
+    c, k = np.cos(g), np.sin(g)
+    return (np.stack([cx + c * x - k * y, cy + k * x + c * y], 1).astype(np.float32),
+            np.stack([c * nx - k * ny, k * nx + c * ny], 1).astype(np.float32) / s[:, None].astype(np.float32))
+
+
+def _disco(k, G):
+    """Se a peça k é um disco, devolve a elipse encostada na borda da foto; senão, None."""
+    c = max(cv2.findContours(k, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)[0], key=len)
+    e = _ajuste(c[:, 0].astype(np.float32), 80, 2.)
+    if e is None:
+        return None
+    f = np.zeros_like(k)
+    cv2.ellipse(f, ((e[0], e[1]), (2 * e[2], 2 * e[3]), np.rad2deg(e[4])), 1, -1)
+    if (f & k).sum() < .965 * (f | k).sum():
+        return None
+    for R in (max(4, int(max(k.shape) * .005)), 4):
+        p, n = _pontos(e)
+        of = np.arange(-R - 8, R + 9, dtype=np.float32)
+        f, r = T._provas(G, p[:, None, 0] + n[:, None, 0] * of, p[:, None, 1] + n[:, None, 1] * of, n[:, :1], n[:, 1:])
+        v = (.5 * f * (.35 + .65 * cv2.dilate(r, np.ones((1, 7)))) + .6 * r)[:, 8:-8]
+        j = v.argmax(1)
+        bom = v[np.arange(len(j)), j] > .35
+        if bom.mean() < .5:
+            break
+        z = _ajuste((p + n * of[8:-8][j][:, None])[bom], 85, 1.2)
+        if z is None or np.abs(_dist(_pontos(z)[0], e)).max() > 2 * R:
+            break
+        e = z
+    return e
+
+
+# ---------- capa endireitada ----------
+def _reta(p):
+    """Reta por mínimos quadrados que ignora os pontos que fogem (rasgo, canto gasto)."""
+    x0, u = p.mean(0), None
+    w = np.ones(len(p))
+    for _ in range(12):
+        x0 = (p * w[:, None]).sum(0) / w.sum()
+        u = np.linalg.svd((p - x0) * np.sqrt(w)[:, None], full_matrices=False)[2][0]
+        w = 1 / np.maximum(np.abs((p - x0) @ np.array([-u[1], u[0]])), 1.)
+    return x0, u
+
+
+def _cantos(m):
+    """Os 4 cantos da capa (sentido horário, a partir do de cima à esquerda), ou None se não for uma capa só."""
+    cs = cv2.findContours((m > 127).astype(np.uint8), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)[0]
+    if len(cs) != 1:
+        return None
+    h = cv2.convexHull(cs[0])
+    if cv2.contourArea(cs[0]) < .97 * cv2.contourArea(h):
+        return None
+    lado = np.sqrt(cv2.contourArea(h))
+    for e in np.arange(.01, .12, .004):
+        q = cv2.approxPolyDP(h, e * lado, True)[:, 0].astype(np.float64)
+        if len(q) <= 4:
+            break
+    if len(q) != 4:
+        return None
+    c = cs[0][:, 0].astype(np.float64)
+    if cv2.contourArea(q.astype(np.float32), True) < 0:
+        q = q[::-1]
+    for _ in range(2):
+        rs = []
+        for k in range(4):
+            a, b = q[k], q[(k + 1) % 4]
+            L = np.linalg.norm(b - a)
+            u = (b - a) / L
+            t, d = (c - a) @ u / L, np.abs((c - a) @ np.array([-u[1], u[0]]))
+            p = c[(t > .05) & (t < .95) & (d < .035 * L)]
+            if len(p) < .6 * L:
+                return None
+            rs.append(_reta(p))
+        n = []
+        for k in range(4):
+            z = T._cruz(rs[k - 1][0], rs[k - 1][1], rs[k][0], rs[k][1])
+            if z is None or np.linalg.norm(z - q[k]) > .06 * lado:
+                return None
+            n.append(z)
+        q = np.array(n)
+    L = np.linalg.norm(np.roll(q, -1, 0) - q, axis=1)
+    larg, alt = (L[0] + L[2]) / 2, (L[1] + L[3]) / 2
+    if not .84 < larg / alt < 1.19 or L.min() < .72 * L.max():      # só capa quadrada; capa dupla aberta fica como está
+        return None
+    if not .965 < cv2.contourArea(cs[0]) / cv2.contourArea(q.astype(np.float32)) < 1.02:
+        return None
+    return np.roll(q, -int((q.sum(1)).argmin()), 0)
+
+
+def endireitar(a, m):
+    """Capa vista um pouco de lado vira quadrado certo. Devolve (foto, máscara) ou None se não for capa."""
+    q = _cantos(m)
+    if q is None:
+        return None
+    N, B = 2 * T.LADO, 60
+    H = cv2.getPerspectiveTransform(np.float32([(0, 0), (1, 0), (1, 1), (0, 1)]), q.astype(np.float32)).astype(np.float64)
+    c = max(cv2.findContours((m > 127).astype(np.uint8), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)[0], key=len)
+    r = cv2.perspectiveTransform(c.astype(np.float64), np.linalg.inv(H))[:, 0]
+    # a lente curva um pouco os lados: mede a barriga de cada um (até 1,5%) e desfaz
+    pol = []
+    for i, v in ((0, 0.), (0, 1.), (1, 0.), (1, 1.)):       # esquerda, direita, cima, baixo
+        t, d = r[:, 1 - i], r[:, i] - v
+        k = (np.abs(d) < .03) & (t > .03) & (t < .97)
+        t, d, w = t[k], d[k], np.ones(k.sum())
+        if len(t) < 50:
+            return None
+        for _ in range(15):
+            f = np.polyfit(t, d, 2, w=np.sqrt(w))
+            w = 1 / np.maximum(np.abs(d - np.polyval(f, t)), 6e-4)
+        pol.append(f if np.abs(np.polyval(f, np.linspace(0, 1, 9))).max() < .015 else np.zeros(3))
+    s = ((np.arange(N + 2 * B) - B + .5) / N - .5) * (1 - 2 * FOLGA) + .5
+    s = s.astype(np.float32)
+    lim = np.clip(s, 0, 1)
+    ce, cd, cc, cb = (np.polyval(f, lim).astype(np.float32) for f in pol)
+    x = s[None] + (1 - lim)[None] * ce[:, None] + lim[None] * cd[:, None]
+    y = s[:, None] + (1 - lim)[:, None] * cc[None] + lim[:, None] * cb[None]
+    H = H.astype(np.float32)
+    z = H[2, 0] * x + H[2, 1] * y + H[2, 2]
+    X, Y = (H[0, 0] * x + H[0, 1] * y + H[0, 2]) / z, (H[1, 0] * x + H[1, 1] * y + H[1, 2]) / z
+    a = cv2.remap(a, X, Y, cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
+    m = cv2.remap(m, X, Y, cv2.INTER_LINEAR, borderValue=0)
+    m[:B], m[-B:], m[:, :B], m[:, -B:] = 0, 0, 0, 0
+    return a, m
+
+
+def redondo(a, m):
+    """Disco fotografado de lado volta a ser redondo."""
+    k = (m > 127).astype(np.uint8)
+    cs = cv2.findContours(k, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)[0]
+    if len(cs) != 1:
+        return a, m
+    e = _ajuste(cs[0][:, 0].astype(np.float32), 90, 2.)
+    if e is None or not .75 < min(e[2], e[3]) / max(e[2], e[3]) < .995:
+        return a, m
+    f = np.zeros_like(k)
+    cv2.ellipse(f, ((e[0], e[1]), (2 * e[2], 2 * e[3]), np.rad2deg(e[4])), 1, -1)
+    if (f & k).sum() < .985 * (f | k).sum():
+        return a, m
+    R = np.array([[np.cos(e[4]), -np.sin(e[4])], [np.sin(e[4]), np.cos(e[4])]])
+    r = max(e[2], e[3])
+    A = R @ np.diag([r / e[2], r / e[3]]) @ R.T             # estica só no sentido achatado, sem girar o disco
+    c = np.array([e[0], e[1]])
+    b = int(r * .3)
+    M = np.hstack([A, (c - A @ c + b)[:, None]]).astype(np.float32)
+    t = (a.shape[1] + 2 * b, a.shape[0] + 2 * b)
+    return (cv2.warpAffine(a, M, t, flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE),
+            cv2.warpAffine(m, M, t, flags=cv2.INTER_LINEAR))
+
+
+class TratadorLP(T.Tratador):
+    def __init__(self, pasta_modelos):
+        o = ort.SessionOptions()
+        o.enable_cpu_mem_arena = False
+        o.intra_op_num_threads = max(1, (os.cpu_count() or 2) // 2)
+
+        def s(n):
+            with open(os.path.join(pasta_modelos, n), "rb") as f:
+                return ort.InferenceSession(f.read(), o, providers=["CPUExecutionProvider"])
+        self.livro, self.borda = s("lp-inteiro.onnx"), s("lp-borda.onnx")
+
+    def mascara(self, a):
+        q, duvidas = super().mascara(a)
+        q = self._discos(a, q)
+        return q, [d.replace("livro", "LP") for d in duvidas]
+
+    def _discos(self, a, q):
+        """Disco vira elipse perfeita; o resto fica como o acabamento comum deixou."""
+        H, W = q.shape
+        s = self.LADO_CORTE / max(H, W)
+        k = (cv2.resize(q, (round(W * s), round(H * s)), interpolation=cv2.INTER_AREA) > 127).astype(np.uint8)
+        n, r, st, _ = cv2.connectedComponentsWithStats(k)
+        G = None
+        for j in range(1, n):
+            if st[j, 4] < k.size * .01:
+                continue
+            if G is None:
+                b = cv2.resize(a, (k.shape[1], k.shape[0]), interpolation=cv2.INTER_AREA if s < 1 else cv2.INTER_LINEAR)
+                lab = cv2.cvtColor(cv2.GaussianBlur(b, (0, 0), 1.1).astype(np.float32) / 255, cv2.COLOR_BGR2LAB)
+                G = T._campos(lab, cv2.GaussianBlur(k.astype(np.float32), (0, 0), 1))
+            p = (r == j).astype(np.uint8)
+            e = _disco(p, G)
+            if e is None:
+                continue
+            f = np.zeros_like(q)
+            cx, cy, x, y, g = (e[0] + .5) / s - .5, (e[1] + .5) / s - .5, e[2] / s, e[3] / s, e[4]
+            cv2.ellipse(f, (round(cx * 16), round(cy * 16)), (round(x * 16), round(y * 16)), np.rad2deg(g), 0, 360, 255, -1, cv2.LINE_AA, 4)
+            p = cv2.resize(cv2.dilate(p, np.ones((9, 9), np.uint8)), (W, H), interpolation=cv2.INTER_NEAREST) > 0
+            q = np.where(p, f, q).astype(np.uint8)
+        return q
+
+    @staticmethod
+    def cor(a, m):
+        """A referência é só a placa branca: madeira, pano e outros discos em volta não contam."""
+        H, W = m.shape
+        s = 500 / max(H, W)
+        b = cv2.resize(a, (round(W * s), round(H * s)), interpolation=cv2.INTER_AREA).astype(np.float32)
+        f = cv2.resize(m, (b.shape[1], b.shape[0]), interpolation=cv2.INTER_AREA) < 2
+        mx, mn = b.max(2), b.min(2)
+        p = f & (mx < 1.2 * mn + 6)                                     # quase sem cor
+        if p.any():
+            p &= mx > .62 * np.percentile(mx[p], 92)                    # e claro: sombra e pano escuro saem
+        p = cv2.morphologyEx(p.astype(np.uint8), cv2.MORPH_OPEN, np.ones((5, 5), np.uint8))
+        c = b[p > 0]
+        if len(c) and np.median(c[:, 2]) > 1.12 * np.median(c[:, 0]) and c.mean(1).std() > 15:
+            p[:] = 0                                                    # só madeira clara: não serve de branco
+        fora = cv2.resize(p, (W, H), interpolation=cv2.INTER_NEAREST) == 0
+        return T.Tratador.cor(a, np.maximum(m, fora.astype(np.uint8) * 255))
+
+    def montar(self, a, m, sombra, margem=T.MARGEM):
+        """Endireita antes de montar. Se algo falhar, monta como livro."""
+        try:
+            z = endireitar(a, m)
+            a, m = z if z is not None else redondo(a, m)
+        except Exception:
+            logging.getLogger("sebo").exception("endireitar LP")
+        return T.Tratador.montar(a, m, sombra, margem)

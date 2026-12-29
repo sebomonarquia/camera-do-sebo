@@ -422,6 +422,12 @@ class Tratador:
                 return ort.InferenceSession(f.read(), o, providers=["CPUExecutionProvider"])
         self.livro, self.borda = s("livro.onnx"), s("borda.onnx")
 
+    def beirada(self, b, g):
+        return conter(passo2(self.borda, b, conter(passo2(self.borda, b, g), g)), g)
+
+    def acabar(self, lab, g):
+        return acabar(lab, g)          # CD, DVD e LP têm regras a mais (cd.py, dvd.py, lp.py)
+
     def mascara(self, a):
         """Máscara 0..255 no tamanho da foto + lista de dúvidas."""
         duvidas = []
@@ -438,7 +444,7 @@ class Tratador:
             raise FotoInvalida("Não encontrei um livro na foto")
         incerto = (m1 & m2).sum() < .965 * max(int((m1 | m2).sum()), 1)
         # 2) a beirada em tamanho cheio; a segunda volta parte do resultado da primeira
-        p = conter(passo2(self.borda, b, conter(passo2(self.borda, b, g), g)), g)
+        p = self.beirada(b, g)
         k = partes(p)
         if k.mean() < .05:
             raise FotoInvalida("Não encontrei um livro na foto")
@@ -446,7 +452,7 @@ class Tratador:
         incerto |= (k & kg).sum() < .955 * max(int((k | kg).sum()), 1)
         # 3) lados retos ou em curva suave, encostados na borda da foto
         lab = cv2.cvtColor(cv2.GaussianBlur(b, (0, 0), 1.1).astype(np.float32) / 255, cv2.COLOR_BGR2LAB)
-        cs, notas = acabar(lab, p)
+        cs, notas = self.acabar(lab, p)
         q = np.zeros((H, W), np.uint8)
         e = np.float32([W / w, H / h])
         for c in cs:
