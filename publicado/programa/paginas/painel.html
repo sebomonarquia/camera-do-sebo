@@ -267,4 +267,6 @@ $('dia').onchange=()=>{dia=$('dia').value===D.hoje?'':$('dia').value;if(!dia)dia
 $('filtros').append(...Object.entries(CATS).map(([c,[t,i]])=>{const b=document.createElement('button');b.dataset.c=c;b.innerHTML=(i?'<svg viewBox="0 0 24 24" aria-hidden="true">'+i+'</svg>':'')+t+'<span></span>';
   b.onclick=()=>{cat=c;marcadas.clear();if(D)desenhar();};return b;}));
 ler();setInterval(ler,2000);
+// painel que ficou aberto numa aba: voltar para ele também conta como abrir
+let olhou=Date.now();document.addEventListener('visibilitychange',()=>{if(document.hidden||Date.now()-olhou<60000)return;olhou=Date.now();if(D&&D.nova.estado!=='pronta')post('/atualizar?o=procurar').catch(()=>{});});
 </script></body></html>

@@ -121,6 +121,11 @@ class Atualizador:
         except (OSError, ValueError, TypeError):
             return set()
 
+    def ao_abrir(self):
+        """Painel aberto: procura versão nova em segundo plano, no máximo uma vez por minuto."""
+        if self.estado != "pronta" and time.time() - self.quando > 60:
+            threading.Thread(target=self.procurar, daemon=True).start()
+
     def procurar(self):
         """Baixa só os arquivos que mudaram. Nada é trocado aqui: a troca é feita pelo iniciar.py."""
         if not FONTE.startswith("http") or not self.trava.acquire(blocking=False):

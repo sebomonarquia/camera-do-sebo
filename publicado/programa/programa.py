@@ -527,6 +527,7 @@ class Pedido(BaseHTTPRequestHandler):
                 return self.responder({"ok": True})
             return self.responder({"erro": "?"}, cod=404)
         if p == "/":
+            self.server.at.ao_abrir()       # quem abre o painel já vê se há versão nova
             return self.arquivo(os.path.join(AQUI, "paginas", "painel.html"), "text/html; charset=utf-8")
         if p == "/dados":
             hoje = date.today().isoformat()
