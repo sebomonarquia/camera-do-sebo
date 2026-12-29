@@ -180,6 +180,50 @@ def endireitar(a, m):
     return a, m
 
 
+# ---------- freio na beirada ----------
+def _perfil(k, q):
+    """Para cada lado da capa, a curva suave da máscara k (distância para fora da reta entre os cantos q)."""
+    c = max(cv2.findContours(k, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)[0], key=len)[:, 0].astype(np.float64)
+    r = []
+    for i in range(4):
+        a, b = q[i], q[(i + 1) % 4]
+        L = np.linalg.norm(b - a)
+        u = (b - a) / L
+        n = np.array([u[1], -u[0]])
+        t, d = (c - a) @ u / L, (c - a) @ n
+        s = (t > .05) & (t < .95) & (np.abs(d) < .035 * L)
+        t, d = t[s], d[s]
+        if len(t) < .6 * L:
+            return None
+        w = np.ones(len(t))
+        for _ in range(12):
+            f = np.polyfit(t, d, 2, w=np.sqrt(w))
+            w = 1 / np.maximum(np.abs(d - np.polyval(f, t)), .7)
+        r.append((a, u, n, L, f))
+    return r
+
+
+def frear(p, g, passa=1., liga=3.):
+    """Capa clara dentro de plástico: a segunda rede às vezes vai até a beirada do plástico.
+    Onde ela passa da primeira por um lado inteiro, vale a primeira."""
+    kg, kp = T.partes(g).astype(np.uint8), T.partes(p).astype(np.uint8)
+    q = _cantos(kg * 255)
+    if q is None or not kp.any():
+        return p
+    A, B = _perfil(kg, q), _perfil(kp, q)
+    if A is None or B is None:
+        return p
+    y, x = np.mgrid[:p.shape[0], :p.shape[1]].astype(np.float32)
+    t, o = np.linspace(.1, .9, 9), p
+    for (a, u, n, L, f), (*_, h) in zip(A, B):
+        if np.median(np.polyval(h, t) - np.polyval(f, t)) < liga:
+            continue
+        s = np.clip(((x - a[0]) * u[0] + (y - a[1]) * u[1]) / L, 0, 1)
+        d = (x - a[0]) * n[0] + (y - a[1]) * n[1]
+        o = np.minimum(o, np.clip(.5 + (np.polyval(f, s) + passa - d) / 2, 0, 1))
+    return o.astype(p.dtype)
+
+
 def redondo(a, m):
     """Disco fotografado de lado volta a ser redondo."""
     k = (m > 127).astype(np.uint8)
@@ -215,6 +259,14 @@ class TratadorLP(T.Tratador):
                 return ort.InferenceSession(f.read(), o, providers=["CPUExecutionProvider"])
         self.livro, self.borda = s("lp-inteiro.onnx"), s("lp-borda.onnx")
 
+    def beirada(self, b, g):
+        p = super().beirada(b, g)
+        try:
+            return frear(p, g)
+        except Exception:
+            logging.getLogger("sebo").exception("freio da beirada")
+            return p
+
     def mascara(self, a):
         q, duvidas = super().mascara(a)
         q = self._discos(a, q)
@@ -242,7 +294,7 @@ class TratadorLP(T.Tratador):
             cx, cy, x, y, g = (e[0] + .5) / s - .5, (e[1] + .5) / s - .5, e[2] / s, e[3] / s, e[4]
             cv2.ellipse(f, (round(cx * 16), round(cy * 16)), (round(x * 16), round(y * 16)), np.rad2deg(g), 0, 360, 255, -1, cv2.LINE_AA, 4)
             p = cv2.resize(cv2.dilate(p, np.ones((9, 9), np.uint8)), (W, H), interpolation=cv2.INTER_NEAREST) > 0
-            q = np.where(p, f, q).astype(np.uint8)
+            q = np.maximum(np.where(p, 0, q), f).astype(np.uint8)       # mordida das redes no disco também é preenchida
         return q
 
     @staticmethod

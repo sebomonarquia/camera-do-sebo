@@ -44,8 +44,8 @@
    "tam": 3300
   },
   "lp.py": {
-   "sha": "d649de82f7024b384826c73a1484c2679b37efa30d19a5e89a2fec5aec94f0a0",
-   "tam": 12393
+   "sha": "801195fc9f5208e36d19797ad3be89a102b1c624c2b3b3ca45f3305b30191dcd",
+   "tam": 14451
   },
   "modelos/LICENCA-U2Net.txt": {
    "sha": "73c28c917e8d7f56a2ba9f9a3106d06496027cd6c9975cedcd3bdeac631ff04c",
@@ -76,11 +76,11 @@
    "tam": 4633284
   },
   "modelos/lp-borda.onnx": {
-   "sha": "f383ccdda21679279978f09d92a90bcda08d8b2e735d33af88d35e709e0eac89",
+   "sha": "b1b9ab7294355e621b9961c323f0e545908cb53d696aa17a2e6a869432727fef",
    "tam": 1238318
   },
   "modelos/lp-inteiro.onnx": {
-   "sha": "473262e6b3aa9bb9242be9ad42bf7be0c147838095e8e736b1601822a919ecb3",
+   "sha": "b3bcf8ce1a50445e54ca46811cd82acfa132e682c08555d67e3a45324df675ea",
    "tam": 4633284
   },
   "paginas/celular.html": {
