@@ -165,6 +165,18 @@ def endireitar(a, m):
     a = cv2.remap(a, X, Y, cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
     m = cv2.remap(m, X, Y, cv2.INTER_LINEAR, borderValue=0)
     m[:B], m[-B:], m[:, :B], m[:, -B:] = 0, 0, 0, 0
+    # brilho do plástico às vezes faz faltar uma lasca rasa na beirada: a capa vai até ali. Falta funda (rasgo) fica
+    c = np.zeros_like(m)
+    c[B:-B, B:-B] = 255
+    c = cv2.morphologyEx(c, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (29, 29)))
+    n, r, st, _ = cv2.connectedComponentsWithStats(((c > 127) & (m < 128)).astype(np.uint8))
+    for j in range(1, n):
+        x, y, w, h = st[j, :4]
+        p = cv2.copyMakeBorder((r[y:y + h, x:x + w] == j).astype(np.uint8), 1, 1, 1, 1, cv2.BORDER_CONSTANT)
+        if cv2.distanceTransform(p, cv2.DIST_L2, 3).max() < N * .007:
+            p = cv2.dilate(cv2.copyMakeBorder(p, 3, 3, 3, 3, cv2.BORDER_CONSTANT), np.ones((5, 5), np.uint8))[4:-4, 4:-4]
+            v = m[y:y + h, x:x + w]
+            v[p > 0] = np.maximum(v, c[y:y + h, x:x + w])[p > 0]
     return a, m
 
 

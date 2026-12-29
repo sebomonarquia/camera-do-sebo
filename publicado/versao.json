@@ -24,12 +24,12 @@
    "tam": 3034
   },
   "cd.py": {
-   "sha": "210d4556b4db224bb5a43efdf619b1b71f645e0bb517d0dc57f854b860aac312",
-   "tam": 12283
+   "sha": "c927bbf1b08fe69fbf3c38230eeed3229df9e0b1976c2fc87551ba29b5e504bc",
+   "tam": 14775
   },
   "dvd.py": {
-   "sha": "52d63344fc0532f0d2dad018264e1d3dbcb6c91572d53aed7411d441d0b7c332",
-   "tam": 3535
+   "sha": "fe6003d2a89fd9bc5bf35f17669531ba3d3f371e21d250a2cb62751dff01272b",
+   "tam": 2515
   },
   "filtro.py": {
    "sha": "e6166c897f4ad5aca8a14185ba6ce8a7a52206d2d461a1d076231570796bb688",
@@ -44,8 +44,8 @@
    "tam": 3300
   },
   "lp.py": {
-   "sha": "8e4dc6f7b7e3e8e099ae44349eaf98036625e441eabc847a451a246d7e90d2cd",
-   "tam": 11572
+   "sha": "d649de82f7024b384826c73a1484c2679b37efa30d19a5e89a2fec5aec94f0a0",
+   "tam": 12393
   },
   "modelos/LICENCA-U2Net.txt": {
    "sha": "73c28c917e8d7f56a2ba9f9a3106d06496027cd6c9975cedcd3bdeac631ff04c",
@@ -56,15 +56,15 @@
    "tam": 1238318
   },
   "modelos/cd-borda.onnx": {
-   "sha": "52c3d24800f0f7d345e5e02a702f0464fe9558da2bc1780d23a79898a04b3cfa",
+   "sha": "bd5cc7c54022ba84062607b156ba7ffe808bff79067f8889e615790127a119a4",
    "tam": 1238318
   },
   "modelos/cd-inteiro.onnx": {
-   "sha": "d8be30edc231ac2e7d828e3cdf39a63854474d622cacd90ed33d4a6d36f056f5",
+   "sha": "9feb7e4fe2f154d54e791640b0e199ba9754a02e030dc58cc44f13eb102da41a",
    "tam": 4633284
   },
   "modelos/dvd-borda.onnx": {
-   "sha": "41ebe3209f0e2dad1dcab91ade18d2d1da5271ec460de31b23787098532f4537",
+   "sha": "b79a9f1e51b080ee473fffe911d3bbf034b6172415e67a436bf5b4ec94c14a6d",
    "tam": 1238318
   },
   "modelos/dvd-inteiro.onnx": {
@@ -76,7 +76,7 @@
    "tam": 4633284
   },
   "modelos/lp-borda.onnx": {
-   "sha": "41ebe3209f0e2dad1dcab91ade18d2d1da5271ec460de31b23787098532f4537",
+   "sha": "f383ccdda21679279978f09d92a90bcda08d8b2e735d33af88d35e709e0eac89",
    "tam": 1238318
   },
   "modelos/lp-inteiro.onnx": {

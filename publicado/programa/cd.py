@@ -201,7 +201,8 @@ def aprumar(c, tam):
         p = np.pad((r[y:y + h, x:x + w] == j).astype(np.uint8), 1)
         if 2 * cv2.distanceTransform(p, cv2.DIST_L2, 5).max() > tam * .016:
             return c
-    if (novo & m).sum() < .97 * (novo | m).sum():
+    # preencher mordida em caixa é seguro (os 4 lados são conhecidos); cortar, só pouco
+    if (novo & m).sum() < .97 * m.sum() or m.sum() < .93 * novo.sum():
         return c
     p = np.pad(novo ^ m, 1)
     if 2 * cv2.distanceTransform(p, cv2.DIST_L2, 5).max() < tam * .003:    # nada que se veja: fica como está
@@ -210,6 +211,54 @@ def aprumar(c, tam):
     w = cv2.getGaussianKernel(9, 1.6).ravel()    # tira o serrilhado do pixel inteiro
     e = np.concatenate([z[-4:], z, z[:4]])
     return np.stack([np.convolve(e[:, i], w, "valid") for i in (0, 1)], 1).astype(np.float32)
+
+
+def apoiado(c, tam):
+    """Disco apoiado na frente da capa e passando para baixo dela: abaixo da linha da caixa só existe o
+    disco, que é redondo. O resto ali é a sombra dele na mesa, e sai."""
+    q = np.array([c[(c @ np.float32(v)).argmax()] for v in ((-1, -1), (1, -1), (1, 1), (-1, 1))])
+    a, b = q[3], q[2]
+    L = float(np.linalg.norm(b - a))
+    if L < .3 * tam or abs(b[1] - a[1]) > .15 * L or not .7 < L / max(1., np.linalg.norm(q[0] - a)) < 1.5:
+        return c
+    u = (b - a) / L
+    y = (c - a) @ np.array([-u[1], u[0]], np.float32)            # > 0: abaixo da linha
+    z = c[y > .008 * tam]
+    if y.max() < .025 * tam or len(z) < 60:
+        return c
+    # círculo visto quase de frente (a altura muda poucos por cento), pela maioria dos pontos
+    g, melhor = np.random.default_rng(5), None
+    for k in (.94, .97, 1., 1.03, 1.06):
+        w = z.astype(np.float64) * [1, k]
+        for _ in range(250):
+            p = w[g.choice(len(w), 3, replace=False)]
+            A = np.c_[2 * p, np.ones(3)]
+            if abs(np.linalg.det(A)) < tam * 2:
+                continue
+            x, yc, t = np.linalg.solve(A, (p ** 2).sum(1))
+            r2 = t + x * x + yc * yc
+            if not (.39 * L) ** 2 < r2 < (.55 * L) ** 2:
+                continue
+            v = np.exp(-((np.hypot(w[:, 0] - x, w[:, 1] - yc) - r2 ** .5) / (tam * .0012)) ** 2).sum()
+            if melhor is None or v > melhor[0]:
+                melhor = v, x, yc / k, 2 * r2 ** .5, k
+    if melhor is None or melhor[0] < .4 * len(z):
+        return c
+    _, cx, cy, d1, k = melhor
+    d2, an = d1 / k, 0
+    m = np.zeros((int(c[:, 1].max()) + 3, int(c[:, 0].max()) + 3), np.uint8)
+    cv2.fillPoly(m, [np.round(c).astype(np.int32)], 1)
+    pode = np.zeros_like(m)
+    f = tam * .0012
+    cv2.ellipse(pode, ((cx, cy), (d1 + 2 * f, d2 + 2 * f), an), 1, -1)
+    n = np.array([-u[1], u[0]])
+    a, b = a + n * f - u * tam, b + n * f + u * tam
+    cv2.fillPoly(pode, [np.round([a, b, b - n * 2 * tam, a - n * 2 * tam]).astype(np.int32)], 1)
+    novo = m & pode
+    if (m.sum() - novo.sum()) > .04 * m.sum() or m.sum() - novo.sum() < 1e-4 * m.sum():
+        return c
+    novo = cv2.morphologyEx(novo, cv2.MORPH_OPEN, np.ones((5, 5), np.uint8))
+    return max(cv2.findContours(novo, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)[0], key=len)[:, 0].astype(np.float32)
 
 
 class TratadorCD(T.Tratador):
@@ -236,7 +285,7 @@ class TratadorCD(T.Tratador):
     def acabar(self, lab, g):
         cs, notas = T.acabar(lab, g)
         cs = _discos(cs, T._limpar(T.partes(g), max(g.shape)), T._campos(lab, g))
-        return [aprumar(c, max(g.shape)) for c in cs], notas
+        return [apoiado(aprumar(c, max(g.shape)), max(g.shape)) for c in cs], notas
 
     def mascara(self, a):
         m, duvidas = super().mascara(a)
