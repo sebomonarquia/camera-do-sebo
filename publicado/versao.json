@@ -1,6 +1,6 @@
 {
- "n": 10,
- "versao": "1.9",
+ "n": 11,
+ "versao": "1.9.1",
  "texto": "Discos com a borda redonda e inteira, e o botão \"Corrigir recorte\" no painel: mostre o que faltou ou sobrou e escolha a melhor foto.",
  "arquivos": {
   "acervo.py": {
@@ -36,8 +36,8 @@
    "tam": 19126
   },
   "disco.py": {
-   "sha": "69ed9b04fc0db6ae837d8c8d4fcc58f622014512eb007d5b473c01be5c15dffc",
-   "tam": 11668
+   "sha": "6d2cd9c26462abf1df4140593a1d542ae7b03618f2dbb294a34f10d40d8b858d",
+   "tam": 11789
   },
   "duvida.py": {
    "sha": "451eddf4e10c9f5bb96dc4ca268a19db9f3896a807c40c7a09071e5d48dba3ff",
@@ -156,8 +156,8 @@
    "tam": 29067
   },
   "versao.json": {
-   "sha": "7f6b5c7fb0a79a1e6bbe3a8bf2b66a7dff26db8b6cccef5536d111436b0bda14",
-   "tam": 26
+   "sha": "9f6f7941cf5c14d658f2a71ad0395a00af5ac0f86154a9ceaad418780dcb0f0e",
+   "tam": 28
   }
  }
 }
