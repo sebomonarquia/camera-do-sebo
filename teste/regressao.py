@@ -1,7 +1,7 @@
 import sys,os,shutil,io,json;sys.path.insert(0,'/home/claude/sebo/programa')
-import cv2,numpy as np,tratamento as T;from acervo import Acervo;from PIL import Image
+import cv2,numpy as np,tratamento as T,livro;from acervo import Acervo;from PIL import Image
 ok=lambda n,c:print(('OK   ' if c else 'BAD  ')+n)
-t=T.Tratador('/home/claude/sebo/programa/modelos');J=lambda a:cv2.imencode('.jpg',a,[1,93])[1].tobytes()
+t=livro.TratadorLivro('/home/claude/sebo/programa/modelos');J=lambda a:cv2.imencode('.jpg',a,[1,93])[1].tobytes()
 R={i:open(f'/home/claude/foto/in/00{i}.jpg','rb').read() for i in range(1,8)}
 def cheio(b):
   a=cv2.imdecode(np.frombuffer(b,'u1'),1);return (a.min(2)<250).mean()
