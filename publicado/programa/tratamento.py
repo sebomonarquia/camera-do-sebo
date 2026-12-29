@@ -11,6 +11,7 @@ import numpy as np
 import onnxruntime as ort
 from PIL import Image, ImageCms, ImageOps
 
+import duvida
 import filtro
 
 Image.MAX_IMAGE_PIXELS = 260_000_000
@@ -62,11 +63,14 @@ def _ent(b):
     return ((b[..., ::-1].astype(np.float32) / 255 - _M) / _D).transpose(2, 0, 1)
 
 
-def passo1(rede, b):
+def passo1(rede, b, lado=320):
     """Onde está o livro inteiro (0..1), no tamanho de b."""
     H, W = b.shape[:2]
-    s = 320 / max(H, W)
-    x = _ent(cv2.resize(b, (max(32, round(W * s)), max(32, round(H * s))), interpolation=cv2.INTER_AREA))[None]
+    s = lado / max(H, W)
+    tam = max(32, round(W * s)), max(32, round(H * s))
+    if lado != 320:                          # 320 continua exatamente como era
+        tam = tuple(max(32, 16 * round(v / 16)) for v in tam)
+    x = _ent(cv2.resize(b, tam, interpolation=cv2.INTER_AREA))[None]
     g = rede.run(None, {"x": x.astype(np.float32)})[0][0, 0]
     return cv2.resize(g, (W, H), interpolation=cv2.INTER_LINEAR)
 
@@ -409,6 +413,8 @@ def acabar(lab, g):
 
 
 class Tratador:
+    AVISO = None           # limite do aviso de dúvida (duvida.py), um por categoria; None = desligado
+    LADO_REDE = 320        # tamanho em que a primeira rede vê a foto; muda por categoria
     LADO_CORTE = 1500      # o contorno é procurado neste tamanho e aplicado na foto cheia
 
     def __init__(self, pasta_modelos):
@@ -436,8 +442,8 @@ class Tratador:
         b = cv2.resize(a, (round(W * s), round(H * s)), interpolation=cv2.INTER_AREA if s < 1 else cv2.INTER_LINEAR)
         h, w = b.shape[:2]
         # 1) o livro inteiro, visto duas vezes (normal e espelhado): as duas precisam concordar
-        g1 = passo1(self.livro, b)
-        g2 = passo1(self.livro, b[:, ::-1])[:, ::-1]
+        g1 = passo1(self.livro, b, self.LADO_REDE)
+        g2 = passo1(self.livro, b[:, ::-1], self.LADO_REDE)[:, ::-1]
         g = (g1 + g2) / 2
         m1, m2 = partes(g1), partes(g2)
         if partes(g).mean() < .06:
@@ -467,6 +473,8 @@ class Tratador:
             q = np.round(np.clip((kf - .5) * 3 + .5, 0, 1) * 255).astype(np.uint8)
             incerto = True
         fracos = sum(L for n in notas for v, L in n if v < .4)
+        if self.AVISO is not None and not incerto:
+            incerto = duvida.nota(b, g1, g2, p, q) > self.AVISO
         if incerto or fracos > .4:
             duvidas.append("confira o recorte")
         area = (q > 127).mean()

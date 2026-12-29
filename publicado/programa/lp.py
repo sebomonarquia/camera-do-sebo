@@ -203,25 +203,58 @@ def _perfil(k, q):
     return r
 
 
-def frear(p, g, passa=1., liga=3.):
-    """Capa clara dentro de plástico: a segunda rede às vezes vai até a beirada do plástico.
-    Onde ela passa da primeira por um lado inteiro, vale a primeira."""
+def frear(p, g, passa=2., liga=2.5, trecho=.2):
+    """Capa dentro de plástico: a segunda rede às vezes vai até a beirada do plástico.
+    Onde ela passa da primeira por um bom trecho do lado, vale a primeira."""
     kg, kp = T.partes(g).astype(np.uint8), T.partes(p).astype(np.uint8)
     q = _cantos(kg * 255)
     if q is None or not kp.any():
         return p
-    A, B = _perfil(kg, q), _perfil(kp, q)
-    if A is None or B is None:
+    A = _perfil(kg, q)
+    if A is None:
         return p
+    c = max(cv2.findContours(kp, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)[0], key=len)[:, 0].astype(np.float64)
     y, x = np.mgrid[:p.shape[0], :p.shape[1]].astype(np.float32)
-    t, o = np.linspace(.1, .9, 9), p
-    for (a, u, n, L, f), (*_, h) in zip(A, B):
-        if np.median(np.polyval(h, t) - np.polyval(f, t)) < liga:
+    o = p
+    for a, u, n, L, f in A:
+        t, d = (c - a) @ u / L, (c - a) @ n
+        s = (t > .03) & (t < .97) & (np.abs(d) < .035 * L)
+        t, e = t[s], d[s] - np.polyval(f, t[s])
+        w = [np.median(e[k]) for k in ((t >= z) & (t < z + trecho) for z in np.arange(.03, .771, .05)) if k.sum() > 10]
+        if not w or max(w) < liga:
             continue
         s = np.clip(((x - a[0]) * u[0] + (y - a[1]) * u[1]) / L, 0, 1)
         d = (x - a[0]) * n[0] + (y - a[1]) * n[1]
         o = np.minimum(o, np.clip(.5 + (np.polyval(f, s) + passa - d) / 2, 0, 1))
     return o.astype(p.dtype)
+
+
+def alisar(q, fora=3., fundo=.016, raio=.007):
+    """Capa sozinha: cada lado é uma curva só. Tira a ponta que passa da curva e fecha a mordida rasa.
+    Falta funda (rasgo de verdade) fica como está."""
+    c = _cantos(q)
+    r = None if c is None else _perfil((q > 127).astype(np.uint8), c)
+    if r is None:
+        return q
+    H, W = q.shape
+    lado = np.mean([z[3] for z in r])
+    y, x = np.mgrid[:H, :W].astype(np.float32)
+    D = np.full((H, W), 1e6, np.float32)            # quanto falta para a beirada, de dentro para fora
+    for a, u, n, L, f in r:
+        t = np.clip(((x - a[0]) * u[0] + (y - a[1]) * u[1]) / L, 0, 1)
+        D = np.minimum(D, np.polyval(f, t).astype(np.float32) - (x - a[0]) * n[0] - (y - a[1]) * n[1])
+    o = np.minimum(q, (np.clip(.5 + D + fora * max(H, W) / 3000, 0, 1) * 255).astype(np.uint8))
+    k = int(raio * lado) | 1
+    borda = lambda z, v: cv2.copyMakeBorder(z.astype(np.uint8), v, v, v, v, cv2.BORDER_CONSTANT, value=0)
+    ideal = cv2.morphologyEx(borda(D > 0, k), cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * k + 1,) * 2))[k:-k, k:-k] > 0
+    m, l, st, _ = cv2.connectedComponentsWithStats((ideal & (o < 128)).astype(np.uint8))
+    for z in range(1, m):
+        X, Y, w, h = st[z, :4]
+        b = borda(l[Y:Y + h, X:X + w] == z, 3)
+        if 2 * cv2.distanceTransform(b, cv2.DIST_L2, 5).max() < fundo * lado:
+            b = cv2.dilate(b, np.ones((3, 3), np.uint8))[3:-3, 3:-3] > 0
+            o[Y:Y + h, X:X + w][b & ideal[Y:Y + h, X:X + w]] = 255
+    return o
 
 
 def redondo(a, m):
@@ -249,6 +282,8 @@ def redondo(a, m):
 
 
 class TratadorLP(T.Tratador):
+    AVISO = 2.934          # limite do aviso de dúvida (duvida.py), medido em LPs
+
     def __init__(self, pasta_modelos):
         o = ort.SessionOptions()
         o.enable_cpu_mem_arena = False
@@ -270,6 +305,10 @@ class TratadorLP(T.Tratador):
     def mascara(self, a):
         q, duvidas = super().mascara(a)
         q = self._discos(a, q)
+        try:
+            q = alisar(q)
+        except Exception:
+            logging.getLogger("sebo").exception("alisar LP")
         return q, [d.replace("livro", "LP") for d in duvidas]
 
     def _discos(self, a, q):
