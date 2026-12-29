@@ -11,4 +11,7 @@ public class TesteRede{public static void main(String[] a)throws Exception{
  System.out.println("apaga 4 "+r.apagar(p.endereco,k,s,d,4,1)+" refaz 2 "+r.enviar(p.endereco,k,s,d,2,2,d+"T11:00:00.000",new File("/home/claude/foto/in/003.jpg"),0));
  for(int t=0;t<60;t++){Thread.sleep(1000);int n=0;for(Rede.Situacao x:r.situacao(p.endereco,k,s,d))if(x.estado.equals("pronta")||x.estado.equals("duvida"))n++;if(n==6)break;}
  for(Rede.Situacao x:r.situacao(p.endereco,k,s,d))System.out.println(x.num+" v"+x.versao+" "+x.estado+" "+x.duvidas+" mini "+(r.mini(p.endereco,k,s,d,x.num).length)+"b");
+ int cd=1000101;System.out.println("CD001-A "+r.enviar(p.endereco,k,s,d,cd,1,d+"T12:00:00.000",f1,0)+" ultimos: "+r.oi(p.endereco,k,d,0)+" "+Arrays.toString(r.ultimos));
+ for(int t=0;t<30;t++){Thread.sleep(1000);for(Rede.Situacao x:r.situacao(p.endereco,k,s,d))if(x.num==cd&&x.estado.matches("pronta|duvida")){System.out.println("CD tratado, mini "+r.mini(p.endereco,k,s,d,cd).length+"b");return;}}
+ System.out.println("CD NAO FOI TRATADO");
 }}

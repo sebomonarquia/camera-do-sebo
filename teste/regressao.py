@@ -18,11 +18,11 @@ for o,op in {6:Image.ROTATE_90,8:Image.ROTATE_270,3:Image.ROTATE_180}.items():
   ok(f'EXIF {o} em pe, sem exif, dif {np.abs(cv2.imdecode(np.frombuffer(s,"u1"),0).astype(int)-base).mean():.1f}',np.abs(cv2.imdecode(np.frombuffer(s,'u1'),0).astype(int)-base).mean()<4 and not Image.open(io.BytesIO(s)).getexif())
 # banco
 P='/tmp/reg';shutil.rmtree(P,ignore_errors=True);A=Acervo(P+'/f',P+'/d');D='2026-12-23';import hashlib;H=lambda b:hashlib.sha256(b).hexdigest()
-ler=lambda n:open(f'{P}/f/Fotos originais/{D}/{n}.jpg','rb').read()
-A.receber(D,1,'a',1,'',b'um');r=A.receber(D,1,'a',1,'',b'outra');ok('2 mesma etiqueta, bytes diferentes: guarda as duas',ler('001')==b'um' and ler('001b')==b'outra' and r==H(b'outra'))
+ler=lambda n:open(f'{P}/f/Fotos originais/{D}/Livros/{n}.jpg','rb').read()
+A.receber(D,1,'a',1,'',b'um');r=A.receber(D,1,'a',1,'',b'outra');ok('2 mesma etiqueta, bytes diferentes: guarda as duas',ler('L001')==b'um' and ler('L001b')==b'outra' and r==H(b'outra'))
 ok('2 repetido nao duplica',A.receber(D,1,'a',1,'',b'outra')==H(b'outra') and len(A.do_dia(D))==2)
-A.receber(D,5,'A',1,'',b'cinco');A.apagar(D,5,'B',1);A.receber(D,5,'B',2,'',b'refeita');ok('4 sufixo de outro celular',ler('005')==b'cinco' and ler('005b')==b'refeita')
-A.db.close();shutil.rmtree(P+'/d');A=Acervo(P+'/f',P+'/d');n=A.receber_da_pasta(D,'',b'nova');A.receber(D,1,'z',1,'',b'zz');ok(f'3 banco perdido: proxima vira {n}, nada sobrescrito',n==6 and ler('001')==b'um' and ler('005')==b'cinco' and ler('001c')==b'zz')
+A.receber(D,5,'A',1,'',b'cinco');A.apagar(D,5,'B',1);A.receber(D,5,'B',2,'',b'refeita');ok('4 sufixo de outro celular',ler('L005')==b'cinco' and ler('L005b')==b'refeita')
+A.db.close();shutil.rmtree(P+'/d');A=Acervo(P+'/f',P+'/d');n=A.receber_da_pasta(D,'',b'nova');A.receber(D,1,'z',1,'',b'zz');ok(f'3 banco perdido: proxima vira {n}, nada sobrescrito',n==6 and ler('L001')==b'um' and ler('L005')==b'cinco' and ler('L001c')==b'zz')
 A.db.execute("DELETE FROM fotos WHERE serie='z'");A.receber(D,1,'z',1,'',b'zz');ok('2b queda de luz entre arquivo e registro mantem o nome',A.achar(D,1,'z')['sufixo']=='c')
 # 5 disco cheio: trabalhador continua
 import programa as G,threading,time;est={'pronto':0,'erro':''};shutil.rmtree(P);A=Acervo(P+'/f',P+'/d');import acervo;g=acervo.gravar_seguro;A.receber(D,1,'a',1,'',R[1])

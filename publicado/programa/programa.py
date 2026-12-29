@@ -24,7 +24,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, AQUI)
-from acervo import DIAS_GUARDADAS, Acervo  # noqa: E402
+from acervo import DIAS_GUARDADAS, PASTAS, Acervo, ler_nome, nome_do, partes, valido  # noqa: E402
 from atualizar import Atualizador, instalada  # noqa: E402
 import sgi  # noqa: E402
 
@@ -102,8 +102,13 @@ def meu_ip():
 # ---------------- trabalho em segundo plano ----------------
 def trabalhar(ac, estado):
     try:
+        import capa
+        import dvd
+        import lp
         import tratamento
-        tr = tratamento.Tratador(os.path.join(AQUI, "modelos"))
+        pasta = os.path.join(AQUI, "modelos")
+        # um detector por categoria: cada um só conhece o que foi ensinado a recortar
+        tr = {"L": tratamento.Tratador(pasta), "CD": capa.TratadorCD(pasta), "DVD": dvd.TratadorDVD(pasta), "LP": lp.TratadorLP(pasta)}
     except Exception:
         log.exception("tratamento não carregou")
         estado["erro"] = "O tratamento de fotos não iniciou. Reinicie o PC; se continuar, instale de novo."
@@ -149,8 +154,10 @@ def uma_foto(ac, tr, tratamento):
         if f["modo"] == "inteira":
             jpeg, duv, est = tratamento.inteira(dados), [], "pronta"
         else:
+            cat, _, letra = partes(f["num"])
             try:
-                jpeg, duv = tr.tratar(dados)
+                # capa e verso de CD e LP vão até a beirada da foto; o resto tem o respiro branco dos livros
+                jpeg, duv = tr[cat].tratar(dados, 0 if cat in ("CD", "LP") and letra <= 2 else tratamento.MARGEM)
                 est = "duvida" if duv else "pronta"
             except tratamento.FotoInvalida as e:
                 duv, est = [str(e)], "duvida"
@@ -158,6 +165,8 @@ def uma_foto(ac, tr, tratamento):
                     jpeg = tratamento.inteira(dados)   # melhor a foto inteira do que nenhuma
                 except tratamento.FotoInvalida:
                     jpeg, est = None, "falhou"
+            if cat != "L":
+                duv = [re.sub(r"\blivro\b", cat, d) for d in duv]
     except Exception as e:
         log.exception("falha na foto %s/%s", f["dia"], f["num"])
         jpeg, duv, est = None, ["Erro ao tratar: " + type(e).__name__], "falhou"
@@ -364,11 +373,11 @@ class Pedido(BaseHTTPRequestHandler):
 
     @staticmethod
     def _fotos(q):
-        """'001,002b' -> [(1, ''), (2, 'b')]"""
-        r = [re.fullmatch(r"(\d{3,4})([b-z]?)", x) for x in q["fotos"].split(",")]
+        """'001,L002b,CD001-A' -> [(1, ''), (2, 'b'), (1000101, '')]"""
+        r = [ler_nome(x) for x in q["fotos"].split(",")]
         if not all(r):
             raise ValueError("fotos")
-        return [(int(m[1]), m[2]) for m in r]
+        return r
 
     def celular(self, o, q, post):
         ac, cfg = self.server.acervo, self.server.cfg
@@ -388,14 +397,15 @@ class Pedido(BaseHTTPRequestHandler):
         cfg.celular = {"visto": time.time(), "faltam": int(q.get("faltam", 0)), "ip": self.client_address[0]}
         if o == "oi":
             dia = self._dia(q)
-            return self.responder({"ultimo": ac.ultimo_numero(dia), "apk": self.server.apk})
+            u = ac.ultimos(dia)
+            return self.responder({"ultimo": u["L"], "apk": self.server.apk, **{"ultimo" + c: u[c] for c in ("CD", "DVD", "LP")}})
         if o == "foto" and post:
             dados = self.corpo()
             sha = hashlib.sha256(dados).hexdigest()
             if q["sha"] != sha:
                 return self.responder({"erro": "a foto chegou incompleta"}, cod=422)
             num = int(q["num"])
-            if not 1 <= num <= 9999 or not re.fullmatch(r"[\w-]{4,64}", q["serie"]):
+            if not valido(num) or not re.fullmatch(r"[\w-]{4,64}", q["serie"]):
                 raise ValueError("num")
             if q.get("num0") == "sim":   # veio do navegador: o PC numera
                 num = ac.receber_da_pasta(self._dia(q), q.get("hora", ""), dados)
@@ -458,7 +468,7 @@ class Pedido(BaseHTTPRequestHandler):
                     log.info("sgi: %s", e)
                     return self.responder({"ok": False, "texto": str(e)})
             if p == "/abrir":
-                alvo = {"novas": ac.novas, "raiz": ac.raiz}.get(q.get("o")) or os.path.join(ac.prontas, self._dia(q))
+                alvo = {"novas": ac.novas, "raiz": ac.raiz}.get(q.get("o")) or os.path.join(ac.prontas, self._dia(q), PASTAS.get(q.get("cat"), ""))
                 os.makedirs(alvo, exist_ok=True)
                 if os.name == "nt":
                     os.startfile(alvo)
@@ -492,12 +502,10 @@ class Pedido(BaseHTTPRequestHandler):
             hoje = date.today().isoformat()
             dias = ac.dias()
             dia = self._dia(q) if q.get("dia") else (dias[0] if dias else hoje)
-            fs = [{"num": f["num"], "suf": f["sufixo"], "nome": ac.nome(f), "estado": f["estado"], "duvidas": json.loads(f["duvidas"]),
+            fs = [{"num": f["num"], "suf": f["sufixo"], "nome": ac.nome(f), "cat": partes(f["num"])[0], "base": nome_do(f["num"], f["antiga"]), "quando": f["hora"] or "", "estado": f["estado"], "duvidas": json.loads(f["duvidas"]),
                    "modo": f["modo"], "conferida": f["conferida"], "v": int(f["mexida"] * 1000), "hora": (f["hora"] or "")[11:16]} for f in ac.do_dia(dia)]
             # buraco na sequência: foi apagada ou ainda não chegou? O painel precisa dizer
-            tem, sumiu = {f["num"] for f in fs}, ac.apagadas(dia)
-            buracos = [{"num": n, "nome": f"{n:03d}", "suf": "", "vazio": "apagada" if n in sumiu else "não chegou", "volta": sumiu.get(n, [])}
-                       for n in range(1, ac.ultimo_numero(dia) + 1) if n not in tem][:1000]
+            buracos = ac.buracos(dia, {f["num"] for f in fs})
             c = dict(cfg.celular)
             c["segundos"] = int(time.time() - c.pop("visto")) if c else None
             try:

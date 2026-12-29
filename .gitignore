@@ -4,3 +4,4 @@ chaves/
 senha.txt
 bin/
 __pycache__/
+target/

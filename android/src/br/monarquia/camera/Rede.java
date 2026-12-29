@@ -57,6 +57,8 @@ public class Rede {
     final Abridor ab;
     /** Versão do app que o PC tem para oferecer. 0 = desconhecida. */
     public int apk;
+    /** Último item do dia em cada categoria, segundo o PC, na ordem de Banco.SIGLAS. */
+    public final int[] ultimos = new int[4];
 
     public Rede(Abridor ab) { this.ab = ab; }
 
@@ -175,7 +177,9 @@ public class Rede {
         if (r.codigo == 401) return -1;
         if (r.codigo != 200) throw new IOException("oi " + r.codigo);
         apk = numero(r.texto(), "apk");
-        return numero(r.texto(), "ultimo");
+        String[] c = {"", "CD", "DVD", "LP"};
+        for (int i = 0; i < c.length; i++) ultimos[i] = numero(r.texto(), "ultimo" + c[i]);
+        return ultimos[0];
     }
 
     /** true só quando o PC confirmou que gravou exatamente estes bytes. */

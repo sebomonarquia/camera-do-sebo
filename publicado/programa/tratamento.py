@@ -113,6 +113,19 @@ def passo2(rede, b, g):
     return som / np.maximum(pes, 1e-6) * t + m * (1 - t)
 
 
+def conter(p, g):
+    """A segunda rede só encosta na borda. Se ela fugir para longe do livro que a primeira achou
+    (sombra numa parede áspera), aquele pedaço inteiro sai. Sem fuga, devolve p sem tocar em nada."""
+    tam, livro = max(g.shape), partes(g)
+    d = cv2.distanceTransform(1 - livro, cv2.DIST_L2, 5)
+    n, r = cv2.connectedComponents(((p > .5) & (d > tam * .002)).astype(np.uint8))
+    fuga = np.unique(r[(r > 0) & (d > tam * .009)])
+    if not len(fuga):
+        return p
+    k = cv2.dilate(np.isin(r, fuga).astype(np.uint8), np.ones((7, 7), np.uint8)) > 0
+    return np.where(k, np.minimum(p, g), p).astype(np.float32)
+
+
 # ---------- acabamento: lados inteiros, cantos de verdade ----------
 def _ler(img, x, y):
     return cv2.remap(img, x.astype(np.float32), y.astype(np.float32), cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
@@ -409,6 +422,12 @@ class Tratador:
                 return ort.InferenceSession(f.read(), o, providers=["CPUExecutionProvider"])
         self.livro, self.borda = s("livro.onnx"), s("borda.onnx")
 
+    def beirada(self, b, g):
+        return conter(passo2(self.borda, b, conter(passo2(self.borda, b, g), g)), g)
+
+    def acabar(self, lab, g):
+        return acabar(lab, g)          # CD, DVD e LP têm regras a mais (cd.py, dvd.py, lp.py)
+
     def mascara(self, a):
         """Máscara 0..255 no tamanho da foto + lista de dúvidas."""
         duvidas = []
@@ -425,7 +444,7 @@ class Tratador:
             raise FotoInvalida("Não encontrei um livro na foto")
         incerto = (m1 & m2).sum() < .965 * max(int((m1 | m2).sum()), 1)
         # 2) a beirada em tamanho cheio; a segunda volta parte do resultado da primeira
-        p = passo2(self.borda, b, passo2(self.borda, b, g))
+        p = self.beirada(b, g)
         k = partes(p)
         if k.mean() < .05:
             raise FotoInvalida("Não encontrei um livro na foto")
@@ -433,7 +452,7 @@ class Tratador:
         incerto |= (k & kg).sum() < .955 * max(int((k | kg).sum()), 1)
         # 3) lados retos ou em curva suave, encostados na borda da foto
         lab = cv2.cvtColor(cv2.GaussianBlur(b, (0, 0), 1.1).astype(np.float32) / 255, cv2.COLOR_BGR2LAB)
-        cs, notas = acabar(lab, p)
+        cs, notas = self.acabar(lab, p)
         q = np.zeros((H, W), np.uint8)
         e = np.float32([W / w, H / h])
         for c in cs:
@@ -494,10 +513,10 @@ class Tratador:
 
     # ---------- montagem ----------
     @staticmethod
-    def montar(a, m, sombra):
+    def montar(a, m, sombra, margem=MARGEM):
         ys, xs = np.where(m > 127)
         x0, x1, y0, y1 = xs.min(), xs.max() + 1, ys.min(), ys.max() + 1
-        util = LADO - 2 * MARGEM
+        util = LADO - 2 * margem
         s = util / max(x1 - x0, y1 - y0)
         tx = LADO / 2 - s * (x0 + x1) / 2
         ty = LADO / 2 - s * (y0 + y1) / 2
@@ -539,7 +558,7 @@ class Tratador:
         out = np.clip(L * al + fundo * (1 - al), 0, 255)
         return np.round(out).astype(np.uint8), A
 
-    def tratar(self, dados):
+    def tratar(self, dados, margem=MARGEM):
         """Devolve (jpeg_bytes, duvidas)."""
         a = abrir(dados)
         m, duvidas = self.mascara(a)
@@ -551,7 +570,7 @@ class Tratador:
         b, aviso = self.cor(a, m)
         if aviso:
             duvidas.append(aviso)
-        pronta, A = self.montar(b, m, self.clara)
+        pronta, A = self.montar(b, m, self.clara, margem)
         try:
             pronta = filtro.aplicar(pronta, A)      # só depois de tudo pronto; se falhar, vale a foto sem filtro
         except Exception:
