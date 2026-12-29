@@ -1,7 +1,7 @@
 {
- "n": 8,
- "versao": "1.7",
- "texto": "Agora o celular fotografa livros, CDs, DVDs e LPs. Cada tipo tem numeração e pasta próprias, e um recorte treinado para ele. O recorte dos livros também melhorou, com menos sombra e menos sobra de plástico. Atualize também o app do celular.",
+ "n": 9,
+ "versao": "1.8",
+ "texto": "Recorte melhor em livros, DVDs e Blu-rays e LPs, e aviso de conferir o recorte mais atento.",
  "arquivos": {
   "acervo.py": {
    "sha": "307659d03cec4fe9ffd62459d960a984673d44e324b2575c42372b165280f99a",
@@ -27,9 +27,13 @@
    "sha": "c927bbf1b08fe69fbf3c38230eeed3229df9e0b1976c2fc87551ba29b5e504bc",
    "tam": 14775
   },
+  "duvida.py": {
+   "sha": "451eddf4e10c9f5bb96dc4ca268a19db9f3896a807c40c7a09071e5d48dba3ff",
+   "tam": 2322
+  },
   "dvd.py": {
-   "sha": "fe6003d2a89fd9bc5bf35f17669531ba3d3f371e21d250a2cb62751dff01272b",
-   "tam": 2515
+   "sha": "395da165daf2328237f36c4d4ce45ce7dd232a67dca2e9f44ad4c013535be31a",
+   "tam": 12276
   },
   "filtro.py": {
    "sha": "e6166c897f4ad5aca8a14185ba6ce8a7a52206d2d461a1d076231570796bb688",
@@ -43,9 +47,13 @@
    "sha": "6cf2c8d8f5163c5bb78c335dfc9805639dc3b1e36fc2e0c9b7a2982cdce22a86",
    "tam": 3300
   },
+  "livro.py": {
+   "sha": "989b399ce218cfeef7dbb868661eedb8cbb097142c5451c06f3823b3195b02a1",
+   "tam": 5090
+  },
   "lp.py": {
-   "sha": "801195fc9f5208e36d19797ad3be89a102b1c624c2b3b3ca45f3305b30191dcd",
-   "tam": 14451
+   "sha": "78b6884d14a59ce02baddaa04eb2ffe81a580487a65a7a1ce0ccecdd7d865a8c",
+   "tam": 16487
   },
   "modelos/LICENCA-U2Net.txt": {
    "sha": "73c28c917e8d7f56a2ba9f9a3106d06496027cd6c9975cedcd3bdeac631ff04c",
@@ -68,11 +76,15 @@
    "tam": 1238318
   },
   "modelos/dvd-inteiro.onnx": {
-   "sha": "54164cb363422e796f9676a87347e1e671469c1e61fdddbd82c9ac2cfb723ba7",
+   "sha": "e36cb1a2e327e31d865da39e4f8d473d70cf34d8db223fca29f189151634145d",
+   "tam": 4633284
+  },
+  "modelos/dvd-maior.onnx": {
+   "sha": "5fbbae9d98099ed74a35f505523019b415b09022082be70ec88205e3f93165c7",
    "tam": 4633284
   },
   "modelos/livro.onnx": {
-   "sha": "53d15df5bf2fe60894b43f0787a67872de85d083229ada1e4b4c0bde9f8e538a",
+   "sha": "e2da7f7116286ff7666da0d7d5d4da51b97b0876d11addbef3fee0887036bd19",
    "tam": 4633284
   },
   "modelos/lp-borda.onnx": {
@@ -112,19 +124,19 @@
    "tam": 23390
   },
   "programa.py": {
-   "sha": "219c302339070c5a7614877ca3f8dd65cd1245df09a3f16dd3465e516f3e4807",
-   "tam": 25940
+   "sha": "68539d061deb777944b0c2f7be48eefea418433abd30d85034ae4225157aaaff",
+   "tam": 25961
   },
   "sgi.py": {
    "sha": "b6c863e4980a81a9975a35beb9fae7d37258016266892acf5f3414e5f952bf18",
    "tam": 11634
   },
   "tratamento.py": {
-   "sha": "ea718872bbb6207efade237def135311c8f11c4de42db26480c3118cae806f4f",
-   "tam": 27980
+   "sha": "969c6c0f748de5ef7cb2ecdd93b00c2b76a0709557407d6ee0a3901912974dca",
+   "tam": 28501
   },
   "versao.json": {
-   "sha": "535e69640dc7dc4fa15fdcaae1450ffd65c17169e959ed1b88fa78998b1d99cd",
+   "sha": "2d714a7a39dc0c9e083dc01f2fde642ef63ffb3c28c63b7c70a0e1fe11b43e4e",
    "tam": 25
   }
  }

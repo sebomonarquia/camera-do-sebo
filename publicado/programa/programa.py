@@ -104,11 +104,12 @@ def trabalhar(ac, estado):
     try:
         import capa
         import dvd
+        import livro
         import lp
         import tratamento
         pasta = os.path.join(AQUI, "modelos")
         # um detector por categoria: cada um só conhece o que foi ensinado a recortar
-        tr = {"L": tratamento.Tratador(pasta), "CD": capa.TratadorCD(pasta), "DVD": dvd.TratadorDVD(pasta), "LP": lp.TratadorLP(pasta)}
+        tr = {"L": livro.TratadorLivro(pasta), "CD": capa.TratadorCD(pasta), "DVD": dvd.TratadorDVD(pasta), "LP": lp.TratadorLP(pasta)}
     except Exception:
         log.exception("tratamento não carregou")
         estado["erro"] = "O tratamento de fotos não iniciou. Reinicie o PC; se continuar, instale de novo."
