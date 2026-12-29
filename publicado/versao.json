@@ -1,11 +1,11 @@
 {
- "n": 9,
- "versao": "1.8",
- "texto": "Recorte melhor em livros, DVDs e Blu-rays e LPs, e aviso de conferir o recorte mais atento.",
+ "n": 10,
+ "versao": "1.9",
+ "texto": "Discos com a borda redonda e inteira, e o botão \"Corrigir recorte\" no painel: mostre o que faltou ou sobrou e escolha a melhor foto.",
  "arquivos": {
   "acervo.py": {
-   "sha": "307659d03cec4fe9ffd62459d960a984673d44e324b2575c42372b165280f99a",
-   "tam": 17877
+   "sha": "f126f535cc55b32593d05506f434844645124d492f74b7a359b756365eee8abd",
+   "tam": 19878
   },
   "apk.json": {
    "sha": "135ff1a493b143c14ef2faebb14e2282ec88e1a97e4efdbb52c498b56933cacd",
@@ -24,16 +24,28 @@
    "tam": 3034
   },
   "cd.py": {
-   "sha": "c927bbf1b08fe69fbf3c38230eeed3229df9e0b1976c2fc87551ba29b5e504bc",
-   "tam": 14775
+   "sha": "9f3a50ecfd938085e5a34ef1d3eee9f77bd58b750616342204e378351698d0f8",
+   "tam": 15245
+  },
+  "correcoes.py": {
+   "sha": "919a5d8d52a67b4107b707fb688d0d19f81f00baf19af456f9f0f21efd8be2ea",
+   "tam": 6588
+  },
+  "corrigir.py": {
+   "sha": "962b0046cacd00429c03235e500a95d33eb075910a43acbcc6d2a5fe2be9f460",
+   "tam": 19126
+  },
+  "disco.py": {
+   "sha": "69ed9b04fc0db6ae837d8c8d4fcc58f622014512eb007d5b473c01be5c15dffc",
+   "tam": 11668
   },
   "duvida.py": {
    "sha": "451eddf4e10c9f5bb96dc4ca268a19db9f3896a807c40c7a09071e5d48dba3ff",
    "tam": 2322
   },
   "dvd.py": {
-   "sha": "395da165daf2328237f36c4d4ce45ce7dd232a67dca2e9f44ad4c013535be31a",
-   "tam": 12276
+   "sha": "7e4c9e2ee88b7ad78dabb60058ab16e4302b8fbd3abd22e40a8ef866048922ee",
+   "tam": 12683
   },
   "filtro.py": {
    "sha": "e6166c897f4ad5aca8a14185ba6ce8a7a52206d2d461a1d076231570796bb688",
@@ -52,8 +64,8 @@
    "tam": 5090
   },
   "lp.py": {
-   "sha": "78b6884d14a59ce02baddaa04eb2ffe81a580487a65a7a1ce0ccecdd7d865a8c",
-   "tam": 16487
+   "sha": "849db34daf55c1d2099d5f0e82e3e126d4cdbe0bfbab52f7a34295550faf0173",
+   "tam": 17453
   },
   "modelos/LICENCA-U2Net.txt": {
    "sha": "73c28c917e8d7f56a2ba9f9a3106d06496027cd6c9975cedcd3bdeac631ff04c",
@@ -95,6 +107,14 @@
    "sha": "b3bcf8ce1a50445e54ca46811cd82acfa132e682c08555d67e3a45324df675ea",
    "tam": 4633284
   },
+  "modelos/sam_dec.onnx": {
+   "sha": "8c2e92d9f20d0c47415c56e40f91623ce2e8c838d0dfe3ecd429716ec2a56e58",
+   "tam": 16754817
+  },
+  "modelos/sam_enc.onnx": {
+   "sha": "2fee96a1a3ec33d76b675857f57546edd0b5d8505bb59d4863c0fd3ad135773c",
+   "tam": 27969695
+  },
   "paginas/celular.html": {
    "sha": "9d672fd4b6ed0ce2e6246d82d5dbfef1d683d5740f1b5cdda31609e8ca914bc7",
    "tam": 6169
@@ -120,24 +140,24 @@
    "tam": 13614
   },
   "paginas/painel.html": {
-   "sha": "338140a7adedcf7cafc281dde98b0fb97a455fca9794274395bb7bf4b8088135",
-   "tam": 23390
+   "sha": "28c76b30202253ad2dc7cbe9b51f718ad3fc4970f930a2e8bfcf6a56e9d41f23",
+   "tam": 33318
   },
   "programa.py": {
-   "sha": "68539d061deb777944b0c2f7be48eefea418433abd30d85034ae4225157aaaff",
-   "tam": 25961
+   "sha": "e1b21d6cb83aba52fc5ec74ffd5846fdf2b60ee81f5a536472259a0b5052343d",
+   "tam": 29135
   },
   "sgi.py": {
    "sha": "b6c863e4980a81a9975a35beb9fae7d37258016266892acf5f3414e5f952bf18",
    "tam": 11634
   },
   "tratamento.py": {
-   "sha": "969c6c0f748de5ef7cb2ecdd93b00c2b76a0709557407d6ee0a3901912974dca",
-   "tam": 28501
+   "sha": "7e7ba014b2c25079b847366b328c7da0e2985341ee870114f8313854ff94fa7d",
+   "tam": 29067
   },
   "versao.json": {
-   "sha": "2d714a7a39dc0c9e083dc01f2fde642ef63ffb3c28c63b7c70a0e1fe11b43e4e",
-   "tam": 25
+   "sha": "7f6b5c7fb0a79a1e6bbe3a8bf2b66a7dff26db8b6cccef5536d111436b0bda14",
+   "tam": 26
   }
  }
 }

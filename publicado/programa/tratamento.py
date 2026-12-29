@@ -484,13 +484,18 @@ class Tratador:
         z = max(6, max(H, W) // 220)
         if x <= z or y <= z or x + cw >= W - z or y + ch >= H - z:
             duvidas.append("livro cortado na borda da foto")
-        el = np.ones((max(9, max(H, W) // 90) | 1,) * 2, np.uint8)
+        self.clara = self.capa_clara(a, q)
+        return q, duvidas
+
+    @staticmethod
+    def capa_clara(a, q):
+        """A beirada do item tem quase a cor da mesa? Então a foto pronta ganha uma sombra leve."""
+        el = np.ones((max(9, max(q.shape) // 90) | 1,) * 2, np.uint8)
         dq = (q > 127).astype(np.uint8)
         lb = cv2.cvtColor(a, cv2.COLOR_BGR2LAB)
         di = (dq > 0) & (cv2.erode(dq, el) == 0)
         fo = (dq == 0) & (cv2.dilate(dq, el) > 0)
-        self.clara = bool(di.any() and fo.any() and np.linalg.norm(np.median(lb[di], 0) - np.median(lb[fo], 0)) < 22)
-        return q, duvidas
+        return bool(di.any() and fo.any() and np.linalg.norm(np.median(lb[di], 0) - np.median(lb[fo], 0)) < 22)
 
     # ---------- luz e cor ----------
     @staticmethod
@@ -570,6 +575,12 @@ class Tratador:
         """Devolve (jpeg_bytes, duvidas)."""
         a = abrir(dados)
         m, duvidas = self.mascara(a)
+        self.ultima = m                  # guardada pelo programa, para "Corrigir recorte" partir dela
+        return self.terminar(a, m, self.clara, duvidas, margem)
+
+    def terminar(self, a, m, clara, duvidas=(), margem=MARGEM):
+        """Da máscara à foto pronta: luz, cor, montagem e filtro. Não guarda nada em self: pode rodar em paralelo."""
+        duvidas = list(duvidas)
         x, y, w, h = cv2.boundingRect((m > 127).astype(np.uint8))
         cz = cv2.cvtColor(a[y:y + h, x:x + w], cv2.COLOR_BGR2GRAY)
         cz = cv2.resize(cz, None, fx=900 / max(w, h), fy=900 / max(w, h), interpolation=cv2.INTER_AREA)
@@ -578,7 +589,7 @@ class Tratador:
         b, aviso = self.cor(a, m)
         if aviso:
             duvidas.append(aviso)
-        pronta, A = self.montar(b, m, self.clara, margem)
+        pronta, A = self.montar(b, m, clara, margem)
         try:
             pronta = filtro.aplicar(pronta, A)      # só depois de tudo pronto; se falhar, vale a foto sem filtro
         except Exception:

@@ -1,4 +1,5 @@
 """Câmera do Sebo - programa do PC. Recebe as fotos do celular, trata e mostra no painel."""
+import contextlib
 import ctypes
 import hashlib
 import hmac
@@ -100,7 +101,7 @@ def meu_ip():
 
 
 # ---------------- trabalho em segundo plano ----------------
-def trabalhar(ac, estado):
+def trabalhar(ac, estado, of=None):
     try:
         import capa
         import dvd
@@ -114,11 +115,17 @@ def trabalhar(ac, estado):
         log.exception("tratamento não carregou")
         estado["erro"] = "O tratamento de fotos não iniciou. Reinicie o PC; se continuar, instale de novo."
         return
+    try:
+        import correcoes
+        of = of or correcoes.Oficina(ac, pasta)
+        of.tr = tr
+    except Exception:
+        log.exception("corrigir recorte não carregou")       # as fotos continuam sendo tratadas
     estado["pronto"] = True
     seguidas = 0
     while True:
         try:
-            uma_foto(ac, tr, tratamento)
+            uma_foto(ac, tr, tratamento, of)
             seguidas = 0
             if estado["erro"].startswith("Não consegui salvar"):
                 estado["erro"] = ""
@@ -134,7 +141,7 @@ def trabalhar(ac, estado):
             time.sleep(min(60, 5 * seguidas))
 
 
-def uma_foto(ac, tr, tratamento):
+def uma_foto(ac, tr, tratamento, of=None):
     f = ac.proxima()
     if not f:
         acordado(False)
@@ -156,9 +163,21 @@ def uma_foto(ac, tr, tratamento):
             jpeg, duv, est = tratamento.inteira(dados), [], "pronta"
         else:
             cat, _, letra = partes(f["num"])
+            # capa e verso de CD e LP vão até a beirada da foto; o resto tem o respiro branco dos livros
+            margem = 0 if cat in ("CD", "LP") and letra <= 2 else tratamento.MARGEM
             try:
-                # capa e verso de CD e LP vão até a beirada da foto; o resto tem o respiro branco dos livros
-                jpeg, duv = tr[cat].tratar(dados, 0 if cat in ("CD", "LP") and letra <= 2 else tratamento.MARGEM)
+                pronta = corrigida(ac, f, dados, tr[cat], tratamento, margem) if f["modo"] == "corrigida" else None
+                if pronta:
+                    jpeg, duv = pronta, []
+                else:
+                    with of.usando if of else contextlib.nullcontext():
+                        jpeg, duv = tr[cat].tratar(dados, margem)
+                        m = tr[cat].ultima
+                    try:
+                        import cv2
+                        ac.guardar_recorte(f, cv2.imencode(".png", m)[1].tobytes())
+                    except Exception:
+                        log.exception("guardar contorno")     # só faz falta para corrigir; a foto está pronta
                 est = "duvida" if duv else "pronta"
             except tratamento.FotoInvalida as e:
                 duv, est = [str(e)], "duvida"
@@ -172,6 +191,14 @@ def uma_foto(ac, tr, tratamento):
         log.exception("falha na foto %s/%s", f["dia"], f["num"])
         jpeg, duv, est = None, ["Erro ao tratar: " + type(e).__name__], "falhou"
     ac.concluir(f, jpeg, duv, est)
+
+
+def corrigida(ac, f, dados, tr, tratamento, margem):
+    """Foto corrigida pela pessoa: refaz a partir do contorno dela. None se o contorno se perdeu."""
+    import correcoes
+    a = tratamento.abrir(dados)
+    m = correcoes.contorno(ac, f, a.shape)
+    return None if m is None else tr.terminar(a, m, tr.capa_clara(a, m), (), margem)[0]
 
 
 def faxina(ac):
@@ -442,7 +469,7 @@ class Pedido(BaseHTTPRequestHandler):
     def painel(self, p, q, post):
         ac, cfg, est = self.server.acervo, self.server.cfg, self.server.estado
         if post:
-            self.corpo()
+            corpo = self.corpo()
             if self.headers.get("X-Painel") != "1":
                 return self.responder({"erro": "origem"}, cod=403)
             if p == "/sair":
@@ -474,6 +501,8 @@ class Pedido(BaseHTTPRequestHandler):
                 if os.name == "nt":
                     os.startfile(alvo)
                 return self.responder({"ok": True})
+            if p.startswith("/corrigir/"):
+                return self.corrigir(p[10:], q, corpo)
             if p == "/recortar-dia":
                 return self.responder({"n": ac.recortar_dia(self._dia(q))})
             if p == "/apagar":
@@ -517,6 +546,14 @@ class Pedido(BaseHTTPRequestHandler):
                                    "erro": est["erro"] or ("O disco está quase cheio." if livre < 10**9 else ""), "celular": c,
                                    "codigo": cfg.codigo, "versao": self.server.at.atual, "nova": {"estado": self.server.at.estado, "versao": self.server.at.nova, "texto": self.server.at.texto},
                                    "endereco": f"http://{meu_ip()}:{PORTA}/app"})
+        if p in ("/corrigir/foto", "/corrigir/veu", "/corrigir/previa"):
+            of = self.server.oficina
+            try:
+                if p == "/corrigir/veu":
+                    return self.responder(of.veu(q["id"]), "image/png")
+                return self.responder((of.foto if p == "/corrigir/foto" else of.previa)(q["id"]), "image/jpeg")
+            except of.Fechada as e:
+                return self.responder({"erro": str(e)}, cod=409)
         if p == "/qr.svg":
             import segno
             b = io.BytesIO()
@@ -533,6 +570,29 @@ class Pedido(BaseHTTPRequestHandler):
                 return self.responder(self.mini(arq, 1500), "image/jpeg")
             return self.responder(self.mini(arq), "image/jpeg")
         return self.responder({"erro": "?"}, cod=404)
+
+
+    def corrigir(self, o, q, corpo):
+        """Corrigir recorte: abrir, mexer, usar ou fechar."""
+        ac, of = self.server.acervo, self.server.oficina
+        if not of or not of.tr:
+            return self.responder({"erro": "O programa ainda está preparando o recorte. Tente de novo em instantes."}, cod=409)
+        try:
+            if o == "abrir":
+                f = ac.achar(self._dia(q), int(q["num"]), sufixo=q.get("suf", ""))
+                if not f or f["estado"] not in ("pronta", "duvida") or not os.path.exists(ac.original(f)):
+                    return self.responder({"erro": "A foto original não está mais guardada."}, cod=409)
+                return self.responder(of.abrir(f))
+            if o == "usar":
+                of.usar(q["id"])
+                log.info("recorte corrigido à mão")
+                return self.responder({"ok": True})
+            if o == "fechar":
+                of.fechar(q["id"])
+                return self.responder({"ok": True})
+            return self.responder(of.fazer(q["id"], o, q, corpo))
+        except of.Fechada as e:
+            return self.responder({"erro": str(e)}, cod=409)
 
 
 class Servidor(ThreadingHTTPServer):
@@ -593,11 +653,17 @@ def main():
     ac, cfg, estado = Acervo(RAIZ, INTERNO), Config(), {"pronto": False, "erro": ""}
     srv.acervo, srv.cfg, srv.estado, srv.at = ac, cfg, estado, Atualizador(INTERNO, log)
     try:
+        import correcoes
+        srv.oficina = correcoes.Oficina(ac, os.path.join(AQUI, "modelos"))
+    except Exception:
+        log.exception("corrigir recorte")
+        srv.oficina = None
+    try:
         with open(os.path.join(AQUI, "apk.json"), encoding="utf-8") as f:
             srv.apk = json.load(f)["n"]
     except (OSError, ValueError, KeyError):
         srv.apk = 0
-    for f, a in ((trabalhar, (ac, estado)), (vigiar_pasta, (ac,)), (faxina, (ac,)), (cuidar_da_versao, (srv.at, ac, cfg)), (responder_busca, (cfg,))):
+    for f, a in ((trabalhar, (ac, estado, srv.oficina)), (vigiar_pasta, (ac,)), (faxina, (ac,)), (cuidar_da_versao, (srv.at, ac, cfg)), (responder_busca, (cfg,))):
         threading.Thread(target=f, args=a, daemon=True).start()
     log.info("iniciado em %s, fotos em %s", meu_ip(), RAIZ)
     avisar_icone()
