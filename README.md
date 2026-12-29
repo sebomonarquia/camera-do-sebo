@@ -11,4 +11,6 @@ Fotos de livros do celular direto para o PC, já recortadas em 1500x1500 com fun
 
 As chaves que assinam as versões não ficam aqui.
 
-O recorte usa MobileSAM (licença Apache 2.0, em `publicado/programa/modelos`) e U²-Net (Apache 2.0).
+O botão "Corrigir recorte" do painel roda no próprio PC, sem internet: a foto não sai dali.
+
+A correção do recorte usa MobileSAM (licença Apache 2.0, em `publicado/programa/modelos`) e o recorte usa U²-Net (Apache 2.0).

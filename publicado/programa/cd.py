@@ -9,6 +9,7 @@ import cv2
 import numpy as np
 import onnxruntime as ort
 
+import disco
 import tratamento as T
 
 
@@ -280,15 +281,24 @@ class TratadorCD(T.Tratador):
         # o miolo é sempre cheio: capa branca ou plástico transparente não abre buraco
         k = T.partes(p)
         z = max(5, round(max(k.shape) * .012)) | 1
-        return np.maximum(p, cv2.erode(k, np.ones((z, z), np.uint8), borderValue=1).astype(np.float32))
+        p = np.maximum(p, cv2.erode(k, np.ones((z, z), np.uint8), borderValue=1).astype(np.float32))
+        # disco mordido, serrilhado ou grudado na caixa volta a ser inteiro, pela borda que aparece na foto
+        self.torto = []
+        self.discos = [e for e, _ in disco.achar(b, p, avisos=self.torto)]
+        return disco.refazer(p, self.discos)
 
     def acabar(self, lab, g):
+        return disco.acabar(self._acabar, lab, g, self.discos)
+
+    def _acabar(self, lab, g):
         cs, notas = T.acabar(lab, g)
         cs = _discos(cs, T._limpar(T.partes(g), max(g.shape)), T._campos(lab, g))
         return [apoiado(aprumar(c, max(g.shape)), max(g.shape)) for c in cs], notas
 
     def mascara(self, a):
         m, duvidas = super().mascara(a)
+        if self.torto and "confira o recorte" not in duvidas:
+            duvidas.insert(0, "confira o recorte")
         return m, [d.replace("livro", "CD") for d in duvidas]
 
 

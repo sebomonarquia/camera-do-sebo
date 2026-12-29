@@ -9,6 +9,7 @@ import cv2
 import numpy as np
 import onnxruntime as ort
 
+import disco
 import duvida
 import tratamento as T
 
@@ -237,9 +238,15 @@ class TratadorDVD(T.Tratador):
         g = (g + v) / 2
         self.visto = T.partes(g)
         p = T.conter(T.passo2(self.borda, b, g), g)
-        return fechar_baia(T.conter(segunda_volta(self.borda, b, p, g), g))
+        p = fechar_baia(T.conter(segunda_volta(self.borda, b, p, g), g))
+        self.torto = []
+        self.discos = [e for e, _ in disco.achar(b, p, avisos=self.torto)]          # disco solto sai redondo e inteiro
+        return disco.refazer(p, self.discos)
 
     def acabar(self, lab, g):
+        return disco.acabar(self._acabar, lab, g, self.discos)
+
+    def _acabar(self, lab, g):
         cs, notas = super().acabar(lab, g)
         return [cortar_sombra(c, max(g.shape)) for c in cs], notas
 
@@ -254,4 +261,6 @@ class TratadorDVD(T.Tratador):
             f = cv2.resize(m, (w, h), interpolation=cv2.INTER_AREA) > 127
             if duvida.grosso((self.visto > 0) ^ f) > self.MUDOU:
                 duvidas.insert(0, "confira o recorte")
+        if self.torto and "confira o recorte" not in duvidas:
+            duvidas.insert(0, "confira o recorte")
         return m, [d.replace("livro", "DVD") for d in duvidas]

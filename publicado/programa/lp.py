@@ -11,6 +11,7 @@ import cv2
 import numpy as np
 import onnxruntime as ort
 
+import disco
 import tratamento as T
 
 FOLGA = .0022        # quanto a beirada da capa passa do quadrado, para não sobrar fio branco
@@ -304,7 +305,10 @@ class TratadorLP(T.Tratador):
 
     def mascara(self, a):
         q, duvidas = super().mascara(a)
+        self.torto = []
         q = self._discos(a, q)
+        if self.torto and "confira o recorte" not in duvidas:
+            duvidas.insert(0, "confira o recorte")
         try:
             q = alisar(q)
         except Exception:
@@ -328,12 +332,27 @@ class TratadorLP(T.Tratador):
             p = (r == j).astype(np.uint8)
             e = _disco(p, G)
             if e is None:
+                q = self._inteiro(b, p, q, s, self.torto)
                 continue
             f = np.zeros_like(q)
             cx, cy, x, y, g = (e[0] + .5) / s - .5, (e[1] + .5) / s - .5, e[2] / s, e[3] / s, e[4]
             cv2.ellipse(f, (round(cx * 16), round(cy * 16)), (round(x * 16), round(y * 16)), np.rad2deg(g), 0, 360, 255, -1, cv2.LINE_AA, 4)
             p = cv2.resize(cv2.dilate(p, np.ones((9, 9), np.uint8)), (W, H), interpolation=cv2.INTER_NEAREST) > 0
             q = np.maximum(np.where(p, 0, q), f).astype(np.uint8)       # mordida das redes no disco também é preenchida
+        return q
+
+    @staticmethod
+    def _inteiro(b, p, q, s, torto):
+        """Disco mordido, serrilhado ou encostado na capa: refaz a volta inteira pela borda da foto."""
+        es = [e for e, _ in disco.achar(b, p.astype(np.float32), avisos=torto)]
+        if not es:
+            return q
+        H, W = q.shape
+        sai = (p > 0) & (disco.refazer(p.astype(np.float32), es) < .5)
+        q = np.where(cv2.resize(sai.astype(np.uint8), (W, H), interpolation=cv2.INTER_NEAREST) > 0, 0, q).astype(np.uint8)
+        for cx, cy, x, y, g in es:
+            cv2.ellipse(q, (round(((cx + .5) / s - .5) * 16), round(((cy + .5) / s - .5) * 16)), (round(x / s * 16), round(y / s * 16)),
+                        np.rad2deg(g), 0, 360, 255, -1, cv2.LINE_AA, 4)
         return q
 
     @staticmethod

@@ -10,6 +10,7 @@ import hashlib
 import json
 import os
 import re
+import shutil
 import sqlite3
 import threading
 import time
@@ -90,6 +91,7 @@ class Acervo:
         self.originais = os.path.join(raiz, "Fotos originais")
         for p in (self.prontas, self.novas, self.originais, interno):
             os.makedirs(p, exist_ok=True)
+        self.recortes = os.path.join(interno, "recortes")       # contorno de cada foto, para "Corrigir recorte"
         self.trava = threading.RLock()
         self.sinal = threading.Event()
         self.mudou = 0
@@ -120,6 +122,26 @@ class Acervo:
 
     def original(self, f):
         return self._local(self.originais, f)
+
+    # ---- contorno guardado ----
+    def _recorte(self, f, giro):
+        return os.path.join(self.recortes, f["dia"], f"{f['num']}{f['sufixo']}_{f['versao']}_{giro}.png")
+
+    def guardar_recorte(self, f, png):
+        for g in (0, 90, 180, 270):
+            if g != f["giro"]:
+                apagar(self._recorte(f, g))
+        gravar_seguro(self._recorte(f, f["giro"]), png)
+
+    def ler_recorte(self, f):
+        """(png, quantos graus falta girar) ou None. A foto pode ter sido girada depois do contorno."""
+        for g in (0, 90, 180, 270):
+            try:
+                with open(self._recorte(f, (f["giro"] - g) % 360), "rb") as a:
+                    return a.read(), g
+            except OSError:
+                pass
+        return None
 
     # ---- consultas ----
     def achar(self, dia, num, serie=None, sufixo=None):
@@ -310,6 +332,19 @@ class Acervo:
             self.db.execute("UPDATE fotos SET conferida=1,mexida=? WHERE dia=? AND num=? AND sufixo=?", (time.time(), dia, num, sufixo))
             self._avisar()
 
+    def usar_corrigida(self, f, png, jpeg):
+        """A pessoa aprovou o recorte corrigido. Fica assim mesmo que o dia seja recortado de novo."""
+        with self.trava:
+            a = self.achar(f["dia"], f["num"], f["serie"])
+            if not a or a["versao"] != f["versao"] or a["giro"] != f["giro"] or a["estado"] in ("fila", "tratando", "apagada"):
+                return False
+            self.guardar_recorte(a, png)
+            gravar_seguro(self.pronta(a), jpeg)
+            self.db.execute("UPDATE fotos SET estado='pronta',modo='corrigida',duvidas='[]',conferida=1,mexida=? WHERE dia=? AND num=? AND serie=?",
+                            (time.time(), a["dia"], a["num"], a["serie"]))
+            self._avisar()
+            return True
+
     # ---- fila de tratamento ----
     def proxima(self):
         with self.trava:
@@ -367,4 +402,8 @@ class Acervo:
                         os.rmdir(x)      # só some se ficou vazia
                     except OSError:
                         pass
+        for d in os.listdir(self.recortes) if os.path.isdir(self.recortes) else ():
+            p = os.path.join(self.recortes, d)
+            if re.fullmatch(r"\d{4}-\d\d-\d\d", d) and d < limite and not os.path.isdir(os.path.join(self.originais, d)):
+                shutil.rmtree(p, ignore_errors=True)          # sem a original, o contorno não serve para nada
         return n
