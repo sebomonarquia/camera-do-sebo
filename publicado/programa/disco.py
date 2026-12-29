@@ -213,18 +213,14 @@ def achar(b, p, minimo=.38, pista=.2, avisos=None):
     return r
 
 
-def refazer(p, es):
-    """Certeza das redes com cada disco inteiro e sem as lascas em volta dele. O resto (caixa, capa) fica."""
-    if not es:
-        return p
-    tam, k = max(p.shape), T.partes(p)
-    todos = np.zeros_like(k)
+def _lascas(k, es):
+    """O que sobra em volta dos discos: lasca estreita ou pequena sai; caixa e capa ficam com a beirada que tinham."""
+    tam, todos = max(k.shape), np.zeros_like(k)
     for e in es:
         todos |= cheio(e, k.shape)
     resto = k & (1 - todos)
     z = max(5, round(tam * .022)) | 1
     el = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (z, z))
-    # lasca é estreita ou pequena; caixa, não. A caixa volta com a beirada que tinha
     ab = cv2.morphologyEx(resto, cv2.MORPH_OPEN, el)
     n, r, st, _ = cv2.connectedComponentsWithStats(ab)
     grande = np.isin(r, [j for j in range(1, n) if st[j, 4] > .012 * tam * tam]).astype(np.uint8)
@@ -232,31 +228,35 @@ def refazer(p, es):
     perto = np.zeros_like(k)
     for e in es:
         perto |= cheio(e, k.shape, tam * .035)
-    tira = (resto > 0) & (fica == 0) & (perto > 0)
+    return todos, fica, ((resto > 0) & (fica == 0) & (perto > 0)).astype(np.uint8)
+
+
+def refazer(p, es):
+    """Certeza das redes com cada disco inteiro e sem as lascas em volta dele. O resto (caixa, capa) fica."""
+    if not es:
+        return p
+    todos, _, tira = _lascas(T.partes(p), es)
     q = np.where(tira, 0, p).astype(np.float32)
     return np.where(todos > 0, np.maximum(q, .98), q).astype(np.float32)
 
 
 def acabar(comum, lab, g, es):
-    """Acabamento com discos: o que não é disco passa pelo acabamento comum, sozinho; cada disco sai como elipse.
+    """Acabamento com discos: caixa e capa saem do acabamento comum, como sempre; cada disco sai como elipse.
     comum(lab, g) devolve (contornos, notas)."""
+    cs, notas = comum(lab, g)
     if not es:
-        return comum(lab, g)
-    tam, k = max(g.shape), T.partes(g)
-    todos = np.zeros_like(k)
-    for e in es:
-        todos |= cheio(e, k.shape)
-    resto = cv2.morphologyEx(k & (1 - cv2.dilate(todos, np.ones((3, 3), np.uint8))), cv2.MORPH_OPEN, np.ones((5, 5), np.uint8))
-    n, r, st, _ = cv2.connectedComponentsWithStats(resto)
-    so = np.zeros_like(g)
-    for j in range(1, n):
-        if st[j, 4] < .008 * tam * tam:
-            continue
-        m = (r == j).astype(np.uint8)
-        # lado da caixa que passa por baixo do disco: continua reto, sem a curva do disco
-        h = np.zeros_like(k)
-        cv2.fillConvexPoly(h, cv2.convexHull(cv2.findContours(m, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)[0][0]), 1)
-        so = np.maximum(so, np.where(m > 0, g, 0))
-        so = np.where((h & todos) > 0, np.maximum(so, .98), so)
-    cs, notas = comum(lab, so.astype(np.float32)) if (so > .5).any() else ([], [])
-    return cs + [pontos(e, 1080)[0] for e in es], notas
+        return cs, notas
+    fim = []
+    for c in cs:
+        k = np.zeros(g.shape, np.uint8)
+        cv2.fillPoly(k, [np.round(np.asarray(c, np.float32).reshape(-1, 2) * 16).astype(np.int32)], 1, cv2.LINE_8, 4)
+        todos, fica, tira = _lascas(k, es)
+        if not (k & todos).any():
+            fim.append(c)                            # nem encosta num disco: fica exatamente igual
+        elif fica.sum() > .008 * max(g.shape) ** 2:
+            # caixa encostada num disco: sai só a lasca em volta dele
+            m = cv2.GaussianBlur((k & (1 - tira)).astype(np.float32), (0, 0), 1)
+            m = (cv2.resize(m, None, fx=4, fy=4, interpolation=cv2.INTER_LINEAR) > .5).astype(np.uint8)
+            fim += [(v[:, 0].astype(np.float32) + .5) / 4 - .5 for v in cv2.findContours(m, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)[0]
+                    if cv2.contourArea(v) > .128 * max(g.shape) ** 2]
+    return fim + [pontos(e, 1080)[0] for e in es], notas

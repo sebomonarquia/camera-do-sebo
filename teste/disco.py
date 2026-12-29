@@ -18,6 +18,14 @@ for incl,ang in((1,0),(.9,20),(.8,70)):
     ok(f'disco {incl} girado {ang}, {nome}: {duvida.grosso(z^m):.0f} para {duvida.grosso(q^m):.0f}',len(es)==1 and (duvida.grosso(m&(1-q)) if nome=='sobra' else duvida.grosso(q^m))<14)
 b,m=cena(itens='caixa');ok('caixa com círculo impresso não vira disco',not disco.achar(b,m.astype(np.float32)))
 b,m=cena(itens='os dois');z=m.copy();cv2.circle(z,(700,900),90,0,-1);es=[e for e,_ in disco.achar(b,z.astype(np.float32))];q=(disco.refazer(z.astype(np.float32),es)>.5).astype(np.uint8);ok('caixa com disco solto: só o disco é refeito',len(es)==1 and (q[:790]==m[:790]).all() and duvida.grosso(q^m)<14)
+# falha fina das redes perto da beirada da caixa não pode virar mordida (aconteceu na 1.9), e a caixa sai igual à do acabamento comum
+import tratamento as T
+g=m.astype(np.float32);g[768:774,500:700]=0;lab=cv2.cvtColor(b.astype(np.float32)/255,cv2.COLOR_BGR2LAB);es=[e for e,_ in disco.achar(b,g)];g=disco.refazer(g,es)
+def cheia(cs):
+  z=np.zeros(m.shape,np.uint8)
+  for c in cs:cv2.fillPoly(z,[np.round(np.float32(c).reshape(-1,2)).astype(np.int32)],1)
+  return z
+so=cheia(disco.acabar(T.acabar,lab,g,es)[0]);co=cheia(T.acabar(lab,g)[0]);ok(f'caixa com falha perto da beirada: igual à comum e sem mordida ({duvida.grosso((so^m)[:790]):.0f})',(so[:785]==co[:785]).all() and duvida.grosso((so^m)[:790])<8)
 from acervo import Acervo
 P='/tmp/disco';shutil.rmtree(P,ignore_errors=True);A=Acervo(P+'/f',P+'/d');dia=lambda n:(datetime.now()-timedelta(days=n)).strftime('%Y-%m-%d')
 for n in(5,40):
